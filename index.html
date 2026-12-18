@@ -24,6 +24,10 @@
       --timeline-now: #1556ce;
       --hero: #171717;
       --hero-muted: #d4d4d4;
+      --timer-ahead: #a4c9ff;
+      --timer-on: #9ee3bb;
+      --timer-behind: #f5cb86;
+      --timer-expired: #fda9b8;
       --danger-ink: #991b36;
       --danger-fill: #fff1f3;
       --danger-line: #f0b5c1;
@@ -194,6 +198,8 @@
     [data-session-color="rose"] { --session-color: #e25577; }
     [data-session-color="violet"] { --session-color: #9768ea; }
     .config-item[data-session-color]:not([data-session-color=""]) { border-inline-start: 4px solid var(--session-color); padding-inline-start: 12px; }
+    .session-heading { display: flex; align-items: center; gap: 9px; overflow-wrap: anywhere; min-width: 0; }
+    .session-color-dot { flex: 0 0 10px; height: 10px; border-radius: 50%; background: var(--session-color); }
     .fields { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(112px, .7fr) minmax(0, 1fr); align-items: end; gap: 14px; margin: 22px 0; padding: 0 0 22px; border-bottom: 1px solid var(--line); }
     .session-color-input { position: relative; display: block; margin-top: 6px; }
     .session-color-input select { padding-inline-start: 29px; font-weight: 400; }
@@ -227,6 +233,12 @@
     .time-number { font-size: clamp(23px, 3.8vw, 46px); font-weight: 760; letter-spacing: -.045em; line-height: 1.14; white-space: nowrap; }
     .time-number, .next-count, .mini-metrics strong, .plan-time, .tick, .num { font-variant-numeric: tabular-nums; }
     .time-number.secondary { font-size: clamp(18px, 2.4vw, 32px); }
+    #remainingTimer[data-pace="ahead"] { --timer-tone: var(--timer-ahead); }
+    #remainingTimer[data-pace="on"] { --timer-tone: var(--timer-on); }
+    #remainingTimer[data-pace="behind"] { --timer-tone: var(--timer-behind); }
+    #remainingTimer[data-pace="expired"] { --timer-tone: var(--timer-expired); }
+    #remaining, .remaining-pace { color: var(--timer-tone, inherit); }
+    .remaining-pace { margin-top: 5px; font-size: 12px; font-weight: 650; }
     .hero-progress { height: 7px; border-radius: 10px; background: #ffffff28; overflow: hidden; }
     .hero-progress > div { height: 100%; background: #e5e5e5; width: 0; border-radius: inherit; }
     .hero-bottom { margin-top: 14px; color: var(--hero-muted); font-size: 13px; }
@@ -315,6 +327,18 @@
     .compact .time-grid { gap: 8px; margin: 15px 0; }
     .compact .time-number { font-size: clamp(21px, 5.5vw, 36px); }
     .compact .time-number.secondary { font-size: clamp(16px, 4vw, 25px); }
+    .compact #liveContent { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .compact .live-hero, .compact .timeline-card { order: -1; }
+    .compact .timeline-card { margin-top: 10px; padding: 10px 14px; }
+    .compact .timeline-card .section-head { margin-bottom: 0; }
+    .compact .timeline-card h3, .compact .timeline-card .section-head .muted { font-size: 12px; }
+    .compact .timeline-area { margin: 15px 6px 0; }
+    .compact .timeline-track, .compact .tl-range { height: 8px; }
+    .compact .tl-mark::before { height: 14px; }
+    .compact .tl-now { top: -9px; height: 24px; }
+    .compact .tl-now::before { border-width: 4px; }
+    .compact .ticks { height: 13px; margin-top: 7px; }
+    .compact .tick:nth-child(even), .compact .timeline-card .legend { display: none; }
     .compact .live-grid { grid-template-columns: 1fr; }
     .compact .time-label { font-size: 10px; }
     .compact .next-title { font-size: 18px; }
@@ -352,6 +376,7 @@
 
     @media (max-width: 510px) {
       .header-inner { padding-inline: 14px; gap: 9px; }
+      .compact .time-number { font-size: clamp(16px, 5.2vw, 25px); }
       .brand { gap: 7px; }
       .brand-icon { width: 30px; height: 30px; flex-basis: 30px; }
       .brand p { font-size: 10px; }
@@ -999,6 +1024,17 @@
     const confirmChange = () => !dirty || confirm(t('discardChanges'));
     const renderers = { config: renderConfig, live: renderLive, report: renderReport };
 
+    function displaySessionColor(config) {
+      const saved = data.configs.find(item => item.id === config.id);
+      return sessionColor((saved ?? config).color);
+    }
+
+    function sessionColorDot(color) {
+      if (!color) return '';
+      const label = esc(t('sessionColor') + ': ' + t(SESSION_COLORS[color]));
+      return `<span class="session-color-dot" data-session-color="${color}" role="img" aria-label="${label}" title="${label}"></span>`;
+    }
+
     function switchView(next) {
       if (view === 'config' && next !== 'config') {
         if (!confirmChange()) return false;
@@ -1409,10 +1445,17 @@
       const events = sorted(config);
       content.innerHTML = `
         <div id="hero" class="live-hero">
-          <div class="hero-top"><h2>${esc(config.name)}</h2><span id="liveState" class="pill"></span></div>
+          <div class="hero-top">
+            <h2 class="session-heading">${sessionColorDot(displaySessionColor(config))}<span>${esc(config.name)}</span></h2>
+            <span id="liveState" class="pill"></span>
+          </div>
           <div class="time-grid">
             <div><div class="time-label">${t('elapsed')}</div><div class="time-number" id="elapsed"></div></div>
-            <div><div class="time-label" id="remainingLabel"></div><div class="time-number" id="remaining"></div></div>
+            <div id="remainingTimer">
+              <div class="time-label" id="remainingLabel"></div>
+              <div class="time-number" id="remaining"></div>
+              <div id="remainingPace" class="remaining-pace" hidden></div>
+            </div>
             <div><div class="time-label">${t('plannedEnd')}</div><div class="time-number secondary" id="endClock">${session ? clock(session.startedAt + duration * 1000) : '—'}</div></div>
           </div>
           <div class="hero-progress" role="progressbar" aria-label="${t('timerProgress')}" aria-valuemin="0" aria-valuemax="100" id="progress"><div id="progressFill"></div></div>
@@ -1552,6 +1595,10 @@
       const marks = session ? Object.entries(session.marks) : [];
       const last = marks.sort((a, b) => b[1].markedAt - a[1].markedAt)[0];
       const lastEntry = last && events.find(entry => entry.id === last[0]);
+      const pace = last?.[1].status ?? '';
+      $('remainingTimer').dataset.pace = overtime ? 'expired' : pace;
+      $('remainingPace').hidden = overtime || !pace;
+      $('remainingPace').textContent = pace ? t(pace) : '';
       $('metricMarked').textContent = marks.length + '/' + events.length;
       $('metricOpen').textContent = session ? events.filter(entry => sec(entry.at) <= time && !session.marks[entry.id]).length : '0';
       $('metricLast').textContent = last ? t(last[1].status) : '—';
@@ -1609,10 +1656,15 @@
     function renderReport() {
       const list = $('reportList');
       if (!data.reports.some(report => report.id === reportId)) reportId = data.reports[0]?.id ?? null;
-      list.innerHTML = data.reports.length ? data.reports.map(report => `
-        <button class="config-item ${report.id === reportId ? 'selected' : ''}" data-report="${esc(report.id)}" aria-pressed="${report.id === reportId}">
-          ${esc(report.config.name)}<small>${dateFmt(report.startedAt)} · ${t('actualShort', { time: fmt(elapsed(report)) })}</small>
-        </button>`).join('') : `<div class="empty">${t('noCompletedSessions')}</div>`;
+      list.innerHTML = data.reports.length ? data.reports.map(report => {
+        const color = displaySessionColor(report.config);
+        const summary = dateFmt(report.startedAt) + ' · ' + t('actualShort', { time: fmt(elapsed(report)) });
+        const label = [report.config.name, summary, color && t(SESSION_COLORS[color])].filter(Boolean).join(' · ');
+        return `<button class="config-item ${report.id === reportId ? 'selected' : ''}" data-report="${esc(report.id)}"
+          data-session-color="${color}" aria-label="${esc(label)}" aria-pressed="${report.id === reportId}">
+          ${esc(report.config.name)}<small>${summary}</small>
+        </button>`;
+      }).join('') : `<div class="empty">${t('noCompletedSessions')}</div>`;
       list.querySelectorAll('[data-report]').forEach(button => {
         button.onclick = () => { reportId = button.dataset.report; renderReport(); };
       });
@@ -1630,7 +1682,7 @@
       $('reportDetail').innerHTML = `
         <div class="section-head">
           <div>
-            <h2>${esc(report.config.name)}</h2>
+            <h2 class="session-heading">${sessionColorDot(displaySessionColor(report.config))}<span>${esc(report.config.name)}</span></h2>
             <p class="muted">${dateFmt(report.startedAt)} · ${t('endAt', { time: clock(report.endedAt) })}</p>
           </div>
           <div class="actions no-print">

@@ -12,7 +12,7 @@ Plane den Ablauf deiner Schulung, behalte währenddessen die Zeit im Blick und s
 
 ### 1. Zeitplan anlegen
 
-Wähle **Neue Schulung** und gib einen Namen ein, zum Beispiel „Einführung für neue Mitarbeitende“. Für eine Schulung von anderthalb Stunden trägst du **1 Stunde** und **30 Minuten** ein. Bei **Farbe** kannst du ihr eine Markierung für die Übersicht zuweisen.
+Wähle **Neue Schulung** und gib einen Namen ein, zum Beispiel „Einführung für neue Mitarbeitende“. Für eine Schulung von anderthalb Stunden trägst du **1 Stunde** und **30 Minuten** ein. Bei **Farbe** kannst du ihr eine Markierung zuweisen. Sie erscheint in der Übersicht, neben dem Schulungsnamen im Live-Modus und in der Auswertung.
 
 Mit **+ Eintrag** fügst du Programmpunkte hinzu. Die Zeiten zählen ab dem Start der Schulung. Beginnt sie um 9:00 Uhr, steht Minute 10 für 9:10 Uhr.
 
@@ -31,7 +31,7 @@ Wähle **Speichern**. Deine Schulung erscheint links unter **Meine Schulungen**.
 
 Wähle **Zum Live-Modus →** und klicke zum tatsächlichen Beginn auf **Schulung starten**. Der Timer zeigt dir, wie viel Zeit vergangen ist und wie viel noch bleibt. Auf dem Zeitstrahl zeigt die **blaue Nadel** deine aktuelle Position.
 
-Mit **Erreicht** hältst du fest, wann du einen Programmpunkt tatsächlich erreicht hast. SessionPilot zeigt dir dann, ob du **voraus**, **im Plan** oder **hinterher** bist. Die Bestätigung ist freiwillig. Mit **Kompakt** oder **Vollbild** kannst du die Anzeige an deinen Bildschirm anpassen.
+Mit **Erreicht** hältst du fest, wann du einen Programmpunkt tatsächlich erreicht hast. Die **verbleibende Zeit** zeigt den Status des letzten bestätigten Programmpunkts in Blau (**Voraus**), Grün (**Im Plan**) oder Bernstein (**Hinterher**). Ist die Gesamtdauer abgelaufen, wechselt die Anzeige auf Rot und zählt die überschrittene Zeit. In der Ansicht **Kompakt** steht ein kleiner Zeitstrahl direkt unter dem Timer.
 
 ### 3. Danach auswerten
 
