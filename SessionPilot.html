@@ -1,0 +1,1700 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SessionPilot</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #fafafa;
+      --surface: #fff;
+      --soft: #f3f3f3;
+      --input: #fff;
+      --ink: #171717;
+      --muted: #626262;
+      --line: #e0e0e0;
+      --ring: #737373;
+      --solid: #171717;
+      --solid-ink: #fafafa;
+      --solid-hover: #303030;
+      --selected: #ededed;
+      --selected-border: #a3a3a3;
+      --range: #a6a6a6;
+      --hero: #171717;
+      --hero-muted: #d4d4d4;
+      --danger-ink: #991b36;
+      --danger-fill: #fff1f3;
+      --danger-line: #f0b5c1;
+      --success-ink: #146044;
+      --success-fill: #ecf8f1;
+      --success-line: #afd8c1;
+      --info-ink: #244e87;
+      --info-fill: #eef4fc;
+      --info-line: #bfd0e9;
+      --warning-ink: #805016;
+      --warning-fill: #fff7e8;
+      --warning-line: #e7c797;
+      --radius: 8px;
+      --card-radius: 12px;
+      --shadow: 0 1px 2px #0000000d;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #101010;
+      --surface: #191919;
+      --soft: #262626;
+      --input: #1d1d1d;
+      --ink: #fafafa;
+      --muted: #b3b3b3;
+      --line: #363636;
+      --ring: #a3a3a3;
+      --solid: #fafafa;
+      --solid-ink: #171717;
+      --solid-hover: #ddd;
+      --selected: #2e2e2e;
+      --selected-border: #737373;
+      --range: #777;
+      --hero: #1d1d1d;
+      --danger-ink: #f1a8b7;
+      --danger-fill: #381e26;
+      --danger-line: #804154;
+      --success-ink: #a2dcbd;
+      --success-fill: #182f25;
+      --success-line: #3c6a54;
+      --info-ink: #b0cdf6;
+      --info-fill: #202c41;
+      --info-line: #425f88;
+      --warning-ink: #f2cf95;
+      --warning-fill: #34291b;
+      --warning-line: #785d37;
+      --shadow: 0 1px 2px #00000033;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(38px, 5.3vw, 72px); font-weight: 720; letter-spacing: -.07em; line-height: 1.02; }
+    h2 { font-size: 21px; font-weight: 670; letter-spacing: -.04em; }
+    h3 { font-size: 17px; font-weight: 660; letter-spacing: -.02em; }
+    small, .muted, label { color: var(--muted); }
+    small { font-size: 12px; }
+    button, input, select { font: inherit; }
+    button, input, select {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+    }
+    button {
+      background: var(--surface);
+      cursor: pointer;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 650;
+      box-shadow: var(--shadow);
+    }
+    button:hover { background: var(--soft); }
+    button.primary { background: var(--solid); border-color: var(--solid); color: var(--solid-ink); }
+    button.primary:hover { background: var(--solid-hover); border-color: var(--solid-hover); }
+    button.danger { color: var(--danger-ink); box-shadow: none; }
+    button.danger:hover { background: var(--danger-fill); border-color: var(--danger-line); }
+    button:focus-visible, input:focus-visible, select:focus-visible, .agenda-row:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+    input, select { background: var(--input); width: 100%; padding: 8px 10px; box-shadow: var(--shadow); }
+    input::placeholder { color: var(--muted); opacity: 1; }
+    label, legend { display: block; font-size: 13px; font-weight: 650; }
+    label input { display: block; margin-top: 6px; font-weight: 400; }
+
+    .app { min-height: 100vh; }
+    .app-header { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .header-inner, .main { width: 100%; max-width: 1360px; margin-inline: auto; padding-inline: clamp(20px, 5vw, 72px); }
+    .header-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 20px;
+      min-height: 76px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-name { font-size: 19px; font-weight: 775; letter-spacing: -.05em; line-height: 1.05; }
+    .brand p { color: var(--muted); font-size: 11px; margin-top: 4px; white-space: nowrap; }
+    .brand-icon {
+      display: grid;
+      place-items: center;
+      background: var(--solid);
+      border-radius: var(--radius);
+      color: var(--solid-ink);
+      width: 37px;
+      height: 37px;
+      flex: 0 0 37px;
+    }
+    .brand-icon i { width: 19px; height: 19px; border: 1.6px solid currentColor; border-radius: 50%; position: relative; }
+    .brand-icon i::after {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 3px;
+      width: 4px;
+      height: 5px;
+      border-left: 1.6px solid currentColor;
+      border-bottom: 1.6px solid currentColor;
+    }
+    .nav { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; }
+    .nav-tabs, .language-switch { display: inline-flex; gap: 3px; padding: 3px; border-radius: var(--radius); background: var(--soft); }
+    .nav button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      background: transparent;
+      border-color: transparent;
+      border-radius: 6px;
+      padding: 6px 11px;
+      justify-content: center;
+      white-space: nowrap;
+      box-shadow: none;
+    }
+    .nav button:hover { color: var(--ink); }
+    .nav button.active, .language-switch button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+    .running-dot { padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; }
+    .main { padding-block: clamp(32px, 6vw, 85px) 56px; }
+    .preferences { display: flex; justify-content: flex-end; gap: 8px; }
+    .language-switch button { border: 0; padding: 4px 8px; border-radius: 5px; color: var(--muted); background: transparent; box-shadow: none; }
+    .language-switch button:hover { color: var(--ink); }
+    .theme-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; }
+    .theme-toggle[aria-pressed="true"] { background: var(--selected); }
+    .theme-icon { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 4px -2px 0 currentColor; }
+    .topbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 26px; padding-bottom: 26px; border-bottom: 1px solid var(--line); }
+    .topbar p { margin-top: 11px; font-size: 16px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .card { min-width: 0; padding: clamp(18px, 2.4vw, 30px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-radius); box-shadow: var(--shadow); }
+    .split { display: grid; grid-template-columns: minmax(210px, 270px) minmax(0, 1fr); gap: clamp(18px, 3vw, 36px); align-items: start; }
+    .library { min-width: 0; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
+    .config-list { display: grid; gap: 8px; }
+    .config-item { width: 100%; text-align: left; padding: 13px 15px; overflow-wrap: anywhere; }
+    .config-item.selected { background: var(--selected); border-color: var(--selected-border); }
+    .config-item small { display: block; margin-top: 3px; font-weight: 500; }
+    .fields { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: end; gap: 18px; margin: 22px 0; padding: 0 0 22px; border-bottom: 1px solid var(--line); }
+    .duration-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+    .duration-fields legend { padding: 0; margin-bottom: 4px; }
+    .duration-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .duration-inputs label { color: var(--muted); font-size: 12px; }
+    .entry-header, .entry-edit { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.7fr) minmax(0, .8fr) minmax(0, .8fr) 34px; align-items: center; gap: 9px; }
+    .entry-header { color: var(--muted); font-size: 12px; font-weight: 650; margin-top: 15px; }
+    .entry-edit { border-bottom: 1px solid var(--line); padding: 8px 0; }
+    .entry-edit input, .entry-edit select { font-size: 13px; height: 38px; }
+    .entry-edit button { padding: 4px; font-size: 18px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 17px; }
+    #saveHint { font-size: 13px; }
+    .error, .notice { padding: 12px 15px; border: 1px solid var(--selected-border); border-left: 3px solid var(--ink); border-radius: var(--radius); background: var(--soft); }
+    .error { margin: 14px 0; background: var(--danger-fill); border-color: var(--danger-line); border-left-color: var(--danger-ink); color: var(--danger-ink); }
+    .notice { margin: 12px; background: var(--warning-fill); border-color: var(--warning-line); border-left-color: var(--warning-ink); color: var(--warning-ink); }
+    .toast { position: fixed; bottom: 20px; right: 20px; max-width: min(350px, calc(100vw - 40px)); padding: 12px 16px; background: var(--ink); color: var(--canvas); border-radius: 9px; z-index: 10; }
+
+    .live-select-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .live-select-row select { width: auto; max-width: 100%; }
+    .live-hero { padding: clamp(18px, 3vw, 35px); background: var(--hero); color: #fff; border: 1px solid var(--line); border-radius: var(--card-radius); }
+    .live-hero.overdue { outline: 2px dashed var(--danger-ink); outline-offset: 3px; }
+    .hero-top, .hero-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .hero-top h2 { font-size: 22px; overflow-wrap: anywhere; }
+    .pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 650; background: var(--soft); color: var(--muted); }
+    .hero-top .state:not(.running, .expired) { background: #ffffff24; color: #fff; }
+    .time-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 23px 0 18px; }
+    .time-label { font-size: 11px; color: var(--hero-muted); font-weight: 650; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; }
+    .time-number { font-size: clamp(23px, 3.8vw, 46px); font-weight: 760; letter-spacing: -.045em; line-height: 1.14; white-space: nowrap; }
+    .time-number, .next-count, .mini-metrics strong, .plan-time, .tick, .num { font-variant-numeric: tabular-nums; }
+    .time-number.secondary { font-size: clamp(18px, 2.4vw, 32px); }
+    .hero-progress { height: 7px; border-radius: 10px; background: #ffffff28; overflow: hidden; }
+    .hero-progress > div { height: 100%; background: #e5e5e5; width: 0; border-radius: inherit; }
+    .hero-bottom { margin-top: 14px; color: var(--hero-muted); font-size: 13px; }
+    .hero-bottom button { background: #ffffff12; border-color: #ffffff55; color: #fff; }
+    .hero-bottom button:hover { background: #ffffff24; }
+    .hero-bottom button.primary { background: #fff; color: var(--hero); border-color: #fff; }
+    .hero-bottom button.primary:hover { background: #e5e5e5; border-color: #e5e5e5; }
+    .live-hero button:focus-visible { outline-color: #fff; }
+    .live-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(240px, .75fr); gap: 16px; margin-top: 16px; }
+    .next-title { font-size: 22px; font-weight: 750; overflow-wrap: anywhere; margin: 9px 0 4px; }
+    .next-count { margin-top: 11px; font-weight: 750; font-size: 17px; }
+    .next-count.late { color: var(--danger-ink); text-decoration: underline dashed; text-underline-offset: 4px; }
+    .mini-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 16px; }
+    .mini-metrics div { background: var(--soft); border-radius: 8px; padding: 10px 7px; text-align: center; }
+    .mini-metrics strong { font-size: clamp(13px, 1.55vw, 20px); display: block; overflow-wrap: anywhere; }
+    .mini-metrics small { font-size: 11px; }
+    .timeline-card, .agenda { margin-top: 16px; }
+    .timeline-area { position: relative; margin: 28px 12px 3px; }
+    .timeline-track { height: 18px; border-radius: 5px; background: var(--soft); position: relative; }
+    .tl-range { height: 18px; position: absolute; border-radius: 3px; opacity: .85; z-index: 2; min-width: 1px; }
+    .tl-range.pause, .swatch.pause { background: repeating-linear-gradient(135deg, var(--range) 0 2px, var(--soft) 2px 4px); }
+    .tl-range.questions, .swatch.questions { background: var(--range); }
+    .tl-mark {
+      --marker: var(--ink);
+      position: absolute;
+      height: 34px;
+      top: -8px;
+      width: 13px;
+      transform: translateX(-50%);
+      border: 0;
+      background: transparent;
+      padding: 0;
+      z-index: 3;
+      box-shadow: none;
+    }
+    .tl-mark::before, .tl-mark::after { content: ''; position: absolute; border-radius: 2px; background: var(--marker); }
+    .tl-mark::before { left: 5px; top: 5px; width: 3px; height: 23px; }
+    .tl-mark::after { left: 2px; top: 4px; width: 9px; height: 9px; border-radius: 50%; }
+    .tl-mark.chapter::after, .swatch.chapter { border-radius: 1px; transform: rotate(45deg) scale(.85); }
+    .tl-mark.discussion::after, .swatch.discussion { border-radius: 1px; }
+    .tl-mark.done::after { box-shadow: inset 0 0 0 2px var(--success-ink); background: var(--success-fill); }
+    .tl-mark:hover, .tl-mark:focus-visible { background: transparent; z-index: 5; }
+    .tl-now { position: absolute; top: -14px; height: 46px; width: 2px; background: var(--ink); z-index: 4; pointer-events: none; transform: translateX(-1px); }
+    .tl-now::before { content: ''; position: absolute; left: -4px; border: 5px solid transparent; border-top-color: var(--ink); }
+    .tl-now.overtime { background: repeating-linear-gradient(var(--danger-ink) 0 3px, transparent 3px 6px); }
+    .tl-now.overtime::before { border-top-color: var(--danger-ink); }
+    .ticks { position: relative; height: 27px; margin-top: 14px; }
+    .tick { position: absolute; font-size: 10px; white-space: nowrap; color: var(--muted); transform: translateX(-50%); }
+    .tick:first-child { transform: none; }
+    .tick:last-child { transform: translateX(-100%); }
+    .legend { display: flex; flex-wrap: wrap; gap: 5px 13px; color: var(--muted); font-size: 12px; }
+    .legend span { display: flex; align-items: center; gap: 5px; }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+    .swatch.pause, .swatch.questions { border-radius: 2px; }
+    .swatch.now { width: 2px; margin-inline: 3.5px; border-radius: 0; }
+    .agenda-row { display: grid; grid-template-columns: minmax(100px, auto) minmax(0, 1fr) minmax(100px, auto) minmax(143px, auto); align-items: center; gap: 10px; border-top: 1px solid var(--line); padding: 12px 8px; scroll-margin-top: 15px; }
+    .agenda-row:first-child { border-top: 0; }
+    .agenda-row.current { background: var(--selected); outline: 1px solid var(--selected-border); border-radius: 8px; }
+    .agenda-row.missed:not(.current) { background: var(--soft); }
+    .plan-time { color: var(--muted); font-weight: 700; font-size: 13px; white-space: nowrap; }
+    .entry-name { font-weight: 700; overflow-wrap: anywhere; }
+    .entry-type { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .state { display: inline-block; border: 1px solid transparent; border-radius: 999px; padding: 3px 8px; font-size: 12px; font-weight: 650; color: var(--muted); background: var(--soft); }
+    .state.ahead, .state.running, .running-dot { border: 1px solid var(--info-line); color: var(--info-ink); background: var(--info-fill); }
+    .state.on { border-color: var(--success-line); color: var(--success-ink); background: var(--success-fill); }
+    .state.behind, .state.overdue { border-color: var(--warning-line); color: var(--warning-ink); background: var(--warning-fill); }
+    .state.overdue { border-style: dashed; }
+    .state.expired { border-color: var(--danger-line); color: var(--danger-ink); background: var(--danger-fill); }
+    .row-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 5px; }
+    .row-actions button, .row-actions select { font-size: 12px; padding: 6px 8px; width: auto; }
+    .row-actions button.mark { background: var(--success-fill); border-color: var(--success-line); color: var(--success-ink); }
+    .row-actions button.mark:hover { border-color: var(--success-ink); }
+    .empty { padding: 24px 8px; text-align: center; color: var(--muted); }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); background: var(--soft); }
+    td.num { white-space: nowrap; }
+
+    .compact .brand, .compact .nav, .compact .status-card, .compact .no-compact { display: none !important; }
+    .compact .header-inner { display: flex; justify-content: flex-end; min-height: 48px; }
+    .compact .main { padding: 14px; max-width: 900px; }
+    .compact .topbar { margin-bottom: 10px; padding-bottom: 10px; }
+    .compact h1 { font-size: 26px; }
+    .compact .live-hero, .compact .card { padding: 14px; }
+    .compact .time-grid { gap: 8px; margin: 15px 0; }
+    .compact .time-number { font-size: clamp(21px, 5.5vw, 36px); }
+    .compact .time-number.secondary { font-size: clamp(16px, 4vw, 25px); }
+    .compact .live-grid { grid-template-columns: 1fr; }
+    .compact .time-label { font-size: 10px; }
+    .compact .next-title { font-size: 18px; }
+
+    @media (max-width: 850px) {
+      .split { grid-template-columns: 1fr; }
+      .config-list { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+    }
+
+    @media (max-width: 930px) {
+      .header-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding-block: 12px; }
+      .nav { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; }
+      .nav button { padding-inline: 10px; }
+      .running-dot { margin-left: auto; }
+    }
+
+    @media (max-width: 760px) {
+      .main { padding-block: 32px 28px; }
+      .topbar { margin-bottom: 19px; padding-bottom: 18px; }
+      .card, .live-hero { padding: 15px; }
+      .live-grid { grid-template-columns: 1fr; }
+      .time-grid { gap: 7px; }
+      .time-number { font-size: clamp(18px, 5vw, 36px); }
+      .time-number.secondary { font-size: clamp(14px, 3.8vw, 26px); }
+      .time-label { font-size: 9px; }
+      .agenda-row, .compact .agenda-row { grid-template-columns: minmax(88px, auto) minmax(0, 1fr); gap: 6px; }
+      .status-col, .row-actions { grid-column: 2; }
+      .row-actions { justify-content: flex-start; }
+    }
+
+    @media (max-width: 510px) {
+      .header-inner { padding-inline: 14px; gap: 9px; }
+      .brand { gap: 7px; }
+      .brand-icon { width: 30px; height: 30px; flex-basis: 30px; }
+      .brand p { font-size: 10px; }
+      .fields { grid-template-columns: 1fr; }
+      .theme-toggle { justify-content: center; width: 35px; padding-inline: 0; }
+      .theme-toggle [data-i18n] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .entry-header { display: none; }
+      .entry-edit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 33px; }
+      .entry-edit select { grid-column: 1; }
+      .entry-edit input[data-field="name"] { grid-column: 2 / span 2; }
+    }
+
+    @media print {
+      .app-header, .topbar, .actions, .toast, .report-list, .no-print { display: none !important; }
+      .app, .split { display: block; }
+      .main { padding: 0; }
+      .card { border: 0; }
+      .table-wrap { overflow: visible; }
+      body, .card, .mini-metrics div, th { background: #fff; color: #171717; }
+      .muted, small, th { color: #525252; }
+      table .state[class] { border-color: #a3a3a3; color: #171717; background: #fff; }
+      body { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="storageWarning" class="notice" role="status" data-i18n="storageWarning" hidden></div>
+  <div class="app">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true"><i></i></div>
+          <div>
+            <div class="brand-name">SessionPilot</div>
+            <p>Stay on time. Stay on track.</p>
+          </div>
+        </div>
+        <nav class="nav" data-i18n-label="navigation">
+          <div class="nav-tabs">
+            <button data-view="config" data-i18n="sessions"></button>
+            <button data-view="live" data-i18n="liveView"></button>
+            <button data-view="report" data-i18n="reports"></button>
+          </div>
+          <span id="runningNotice" class="running-dot" data-i18n="running" hidden></span>
+        </nav>
+        <div class="preferences">
+          <div class="language-switch" role="group" data-i18n-label="language">
+            <button type="button" data-language="de" lang="de" aria-label="Deutsch">DE</button>
+            <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
+          </div>
+          <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false">
+            <span class="theme-icon" aria-hidden="true"></span>
+            <span data-i18n="darkMode"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="main">
+      <section id="view-config">
+        <header class="topbar">
+          <div>
+            <h1 data-i18n="sessions"></h1>
+            <p class="muted" data-i18n="sessionsSubtitle"></p>
+          </div>
+          <div class="actions">
+            <button id="importBtn" data-i18n="import"></button>
+            <button id="exportBtn" data-i18n="exportAll"></button>
+            <button id="newBtn" class="primary" data-i18n="newSessionAction"></button>
+            <input id="importFile" type="file" accept=".json,application/json" hidden>
+          </div>
+        </header>
+        <div class="split">
+          <div class="library">
+            <div class="section-head">
+              <h2 data-i18n="mySessions"></h2>
+              <span id="configCount" class="pill"></span>
+            </div>
+            <div id="configList" class="config-list"></div>
+          </div>
+          <div id="editorCard" class="card"></div>
+        </div>
+      </section>
+      <section id="view-live" hidden>
+        <header class="topbar">
+          <div>
+            <h1 data-i18n="liveView"></h1>
+            <p class="muted no-compact" data-i18n="liveSubtitle"></p>
+          </div>
+          <div class="actions">
+            <button id="fullBtn" class="no-compact"></button>
+            <button id="compactBtn"></button>
+          </div>
+        </header>
+        <div class="live-select-row" id="liveSelectRow">
+          <label for="liveSelector" data-i18n="session"></label>
+          <select id="liveSelector"></select>
+        </div>
+        <div id="liveContent"></div>
+      </section>
+      <section id="view-report" hidden>
+        <header class="topbar">
+          <div>
+            <h1 data-i18n="reports"></h1>
+            <p class="muted" data-i18n="reportsSubtitle"></p>
+          </div>
+          <button id="exportHistoryBtn" data-i18n="exportHistory"></button>
+        </header>
+        <div class="split">
+          <div class="library report-list">
+            <div class="section-head"><h2 data-i18n="completedSessions"></h2></div>
+            <div id="reportList" class="config-list"></div>
+          </div>
+          <div class="card" id="reportDetail"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script>
+    'use strict';
+
+    const DATA_KEY = 'schulungsplaner.v1';
+    const PREFERENCES_KEY = 'sessionpilot.preferences.v1';
+    const CONFIG_FORMAT = 'schulungsplaner-config';
+    const HISTORY_FORMAT = 'schulungsplaner-history';
+    const TYPES = ['milestone', 'chapter', 'discussion', 'pause', 'questions'];
+    const STATES = ['ahead', 'on', 'behind'];
+    const MESSAGES = {
+      de: {
+        storageWarning: "Lokale Speicherung ist nicht verfügbar. Exportiere deine Konfigurationen und Auswertungen, bevor du den Browser schließt.",
+        navigation: "Hauptnavigation",
+        language: "Sprache",
+        darkMode: "Dunkelmodus",
+        sessions: "Schulungen",
+        sessionsSubtitle: "Zeitpläne erstellen und verwalten",
+        mySessions: "Meine Schulungen",
+        session: "Schulung",
+        liveView: "Live-Modus",
+        liveSubtitle: "Dein Zeitplan auf einen Blick",
+        reports: "Auswertung",
+        reportsSubtitle: "Geplante und tatsächliche Schulungsverläufe vergleichen",
+        import: "Importieren",
+        exportAll: "Alle exportieren",
+        newSessionAction: "+ Neue Schulung",
+        exportHistory: "Verlauf exportieren (JSON)",
+        completedSessions: "Durchführungen",
+        milestone: "Meilenstein",
+        chapter: "Kapitelwechsel",
+        discussion: "Diskussion",
+        pause: "Pause",
+        questions: "Fragenzeit",
+        ahead: "Voraus",
+        on: "Im Plan",
+        behind: "Hinterher",
+        discardChanges: "Ungespeicherte Änderungen verwerfen?",
+        configSummary: "{duration} · {count} Einträge",
+        configSummaryOne: "{duration} · 1 Eintrag",
+        noSessions: "Keine Schulungen gespeichert.",
+        editSession: "Schulung bearbeiten",
+        newSession: "Neue Schulung",
+        duplicate: "Duplizieren",
+        export: "Exportieren",
+        delete: "Löschen",
+        name: "Bezeichnung",
+        nameExample: "z. B. Arbeitssicherheit",
+        duration: "Gesamtdauer",
+        hours: "Stunden",
+        minutes: "Minuten",
+        schedule: "Zeitplan",
+        addEntry: "+ Eintrag",
+        scheduleHelp: "Alle Zeiten sind Minuten ab Schulungsbeginn. Pausen und Fragenzeiten zählen zur Gesamtdauer.",
+        type: "Typ",
+        startMinutes: "Start (Min.)",
+        endMinutes: "Ende (Min.)",
+        unsavedChanges: "Ungespeicherte Änderungen",
+        saved: "Gespeichert",
+        notSaved: "Noch nicht gespeichert",
+        save: "Speichern",
+        goLive: "Zum Live-Modus →",
+        copy: " (Kopie)",
+        confirmDelete: "Schulung „{name}“ wirklich löschen? Auswertungen bleiben erhalten.",
+        sessionDeleted: "Schulung gelöscht.",
+        entryType: "Typ für Eintrag {index}",
+        entryName: "Bezeichnung für Eintrag {index}",
+        entryStart: "Startminute für Eintrag {index}",
+        entryEnd: "Endminute für Eintrag {index}",
+        entryExample: "z. B. Folie 25",
+        start: "Start",
+        end: "Ende",
+        removeEntry: "Eintrag löschen",
+        noEntries: "Füge deinen ersten Meilenstein, Kapitelwechsel oder Zeitbereich hinzu.",
+        invalidName: "Bitte eine gültige Bezeichnung eingeben (max. 160 Zeichen).",
+        invalidDuration: "Die Gesamtdauer muss zwischen 1 Minute und 168 Stunden liegen.",
+        invalidDurationFields: "Gib ganze Stunden und eine gültige Minutenzahl ein. Beide Werte müssen mindestens 0 sein.",
+        invalidEntries: "Ungültige Eintragsliste (max. 2.000 Einträge).",
+        entry: "Eintrag",
+        invalidEntry: "Eintrag {index}: Typ oder Bezeichnung fehlt bzw. ist ungültig.",
+        missingStart: "Eintrag {index}: Startminute fehlt.",
+        invalidStart: "Eintrag {index}: Start liegt außerhalb der Schulungsdauer.",
+        missingEnd: "Eintrag {index}: Endminute fehlt.",
+        invalidEnd: "Eintrag {index}: Ende muss nach dem Start und innerhalb der Schulung liegen.",
+        sessionSaved: "Schulung gespeichert.",
+        configExported: "Konfiguration exportiert.",
+        fileTooLarge: "Datei ist zu groß.",
+        invalidImport: "Keine gültige SessionPilot-Konfiguration (Version 1).",
+        imported: "{count} Schulungen importiert.",
+        importedOne: "1 Schulung importiert.",
+        importFailed: "Import fehlgeschlagen: {reason}",
+        exportSaved: "Nur gespeicherte Konfigurationen exportieren?",
+        planned: "Geplant",
+        actualValue: "Ist: {time}",
+        undoMark: "Bestätigung zurücknehmen",
+        markReached: "Erreicht",
+        statusFor: "Status für {name}",
+        statusSelect: "Status…",
+        createFirst: "Erstelle zuerst eine Schulung.",
+        backToSessions: "Zu den Schulungen",
+        running: "● Schulung läuft",
+        liveRunning: "● Läuft",
+        liveReady: "● Bereit",
+        liveExpired: "● Zeit abgelaufen",
+        elapsed: "Vergangen",
+        remaining: "Verbleibend",
+        plannedEnd: "Geplantes Ende",
+        timerProgress: "Zeitfortschritt",
+        plannedLabel: "Geplant:",
+        finish: "Schulung beenden",
+        discard: "Durchführung verwerfen",
+        startSession: "▶ Schulung starten",
+        currentSchedule: "Aktueller Zeitplan",
+        liveStatus: "Live-Status",
+        recorded: "Erfasst",
+        due: "Offen (fällig)",
+        lastStatus: "Letzter Status",
+        timeline: "Zeitstrahl",
+        timelineDuration: "{time} Std. · Soll",
+        showEntry: "{name} anzeigen",
+        chapterShort: "Kapitel",
+        questionsShort: "Fragen",
+        now: "Jetzt",
+        agenda: "Meilensteine & Zeitbereiche",
+        agendaLive: "Bestätigung freiwillig · Startzeit wird als Ist-Zeit erfasst",
+        agendaPreview: "Vorschau des geplanten Ablaufs",
+        noMilestones: "Keine Meilensteine eingetragen.",
+        confirmDiscard: "Laufende Durchführung ohne Auswertung verwerfen?",
+        discarded: "Durchführung verworfen.",
+        started: "Schulung gestartet.",
+        entryRecorded: "Eintrag erfasst.",
+        confirmFinish: "Schulung jetzt beenden und Auswertung speichern?",
+        reportSaved: "Auswertung gespeichert.",
+        overtime: "Überschritten",
+        timeBlockActive: "Zeitbereich aktiv",
+        scheduledUntil: "Geplant bis {time} (seit Start)",
+        scheduledAt: "Geplant bei {time} (seit Start)",
+        timeLeft: "Noch {time}",
+        timeUntil: "In {time}",
+        sessionEnd: "Schulungsende",
+        expiredSince: "Zeit abgelaufen · {time}",
+        noActual: "Noch kein Ist-Wert",
+        rangeRunning: "Läuft (Soll)",
+        notConfirmed: "Nicht bestätigt",
+        standardView: "Normalansicht",
+        compactView: "Kompakt",
+        fullscreen: "Vollbild",
+        exitFullscreen: "Vollbild verlassen",
+        fullscreenUnavailable: "Vollbild nicht verfügbar. Verwende die Vollbildfunktion des Browsers.",
+        actualShort: "Ist {time}",
+        noCompletedSessions: "Noch keine abgeschlossenen Durchführungen.",
+        reportEmpty: "Beende eine Schulung im Live-Modus, um ihre Auswertung zu sehen.",
+        endAt: "Ende {time}",
+        exportCsv: "CSV exportieren",
+        print: "Drucken / PDF",
+        plannedDuration: "Soll-Dauer",
+        actualDuration: "Ist-Dauer",
+        difference: "Abweichung",
+        notRecorded: "Nicht erfasst",
+        compare: "Soll-Ist-Vergleich",
+        plannedFromStart: "Soll (ab Start)",
+        actualFromStart: "Ist (ab Start)",
+        status: "Status",
+        manual: "Manuell",
+        noPlannedEntries: "Keine geplanten Einträge.",
+        reportHelp: "Bei Zeitbereichen wird die tatsächliche Startbestätigung erfasst. Nicht bestätigte Einträge werden nicht als verspätet gewertet. Automatischer Status: ±1 Minute = im Plan.",
+        confirmDeleteReport: "Diese Auswertung endgültig löschen?",
+        reportDeleted: "Auswertung gelöscht.",
+        begin: "Beginn",
+        differenceSeconds: "Abweichung (Sekunden)",
+        plannedStart: "Soll-Start",
+        plannedFinish: "Soll-Ende",
+        actualStart: "Ist-Start",
+        rating: "Bewertung",
+        automatic: "Automatisch",
+        reportExported: "Auswertung exportiert.",
+        noReports: "Keine Auswertungen vorhanden.",
+        historyExported: "Verlauf exportiert.",
+        demoSlide12: "Folie 12",
+        demoTechnology: "Technische Grundlagen",
+        demoDiscussion: "Erfahrungsaustausch",
+        demoBreak: "Kaffeepause",
+        demoPractice: "Praxisbeispiele",
+        demoSlide85: "Folie 85",
+        demoQuestions: "Fragerunde"
+      },
+      en: {
+        storageWarning: "Local storage is unavailable. Export your configurations and reports before closing the browser.",
+        navigation: "Main navigation",
+        language: "Language",
+        darkMode: "Dark mode",
+        sessions: "Sessions",
+        sessionsSubtitle: "Create and manage schedules",
+        mySessions: "My sessions",
+        session: "Session",
+        liveView: "Live view",
+        liveSubtitle: "See your schedule at a glance",
+        reports: "Reports",
+        reportsSubtitle: "Compare planned and actual session timings",
+        import: "Import",
+        exportAll: "Export all",
+        newSessionAction: "+ New session",
+        exportHistory: "Export history (JSON)",
+        completedSessions: "Completed sessions",
+        milestone: "Milestone",
+        chapter: "Chapter change",
+        discussion: "Discussion",
+        pause: "Break",
+        questions: "Q&A time",
+        ahead: "Ahead",
+        on: "On track",
+        behind: "Behind",
+        discardChanges: "Discard unsaved changes?",
+        configSummary: "{duration} · {count} entries",
+        configSummaryOne: "{duration} · 1 entry",
+        noSessions: "No saved sessions.",
+        editSession: "Edit session",
+        newSession: "New session",
+        duplicate: "Duplicate",
+        export: "Export",
+        delete: "Delete",
+        name: "Name",
+        nameExample: "e.g. Workplace safety",
+        duration: "Total duration",
+        hours: "Hours",
+        minutes: "Minutes",
+        schedule: "Schedule",
+        addEntry: "+ Add entry",
+        scheduleHelp: "Times are in minutes from the start. Breaks and Q&A count towards the total duration.",
+        type: "Type",
+        startMinutes: "Start (min)",
+        endMinutes: "End (min)",
+        unsavedChanges: "Unsaved changes",
+        saved: "Saved",
+        notSaved: "Not saved yet",
+        save: "Save",
+        goLive: "Open live view →",
+        copy: " (copy)",
+        confirmDelete: "Delete “{name}”? Its reports will be kept.",
+        sessionDeleted: "Session deleted.",
+        entryType: "Type for entry {index}",
+        entryName: "Name for entry {index}",
+        entryStart: "Start minute for entry {index}",
+        entryEnd: "End minute for entry {index}",
+        entryExample: "e.g. Slide 25",
+        start: "Start",
+        end: "End",
+        removeEntry: "Delete entry",
+        noEntries: "Add your first milestone, chapter change or time block.",
+        invalidName: "Enter a valid name (up to 160 characters).",
+        invalidDuration: "Total duration must be between 1 minute and 168 hours.",
+        invalidDurationFields: "Enter whole hours and a valid number of minutes. Both values must be at least 0.",
+        invalidEntries: "Invalid list of entries (up to 2,000 entries).",
+        entry: "Entry",
+        invalidEntry: "Entry {index}: the type or name is missing or invalid.",
+        missingStart: "Entry {index}: enter a start minute.",
+        invalidStart: "Entry {index}: the start is outside the session duration.",
+        missingEnd: "Entry {index}: enter an end minute.",
+        invalidEnd: "Entry {index}: the end must be after the start and within the session duration.",
+        sessionSaved: "Session saved.",
+        configExported: "Configuration exported.",
+        fileTooLarge: "The file is too large.",
+        invalidImport: "This file is not a valid SessionPilot configuration (version 1).",
+        imported: "{count} sessions imported.",
+        importedOne: "1 session imported.",
+        importFailed: "Import failed: {reason}",
+        exportSaved: "Export saved configurations only?",
+        planned: "Planned",
+        actualValue: "Actual: {time}",
+        undoMark: "Undo confirmation",
+        markReached: "Reached",
+        statusFor: "Status for {name}",
+        statusSelect: "Status…",
+        createFirst: "Create a session first.",
+        backToSessions: "Go to sessions",
+        running: "● Session running",
+        liveRunning: "● Running",
+        liveReady: "● Ready",
+        liveExpired: "● Time is up",
+        elapsed: "Elapsed",
+        remaining: "Remaining",
+        plannedEnd: "Scheduled end",
+        timerProgress: "Timer progress",
+        plannedLabel: "Planned:",
+        finish: "End session",
+        discard: "Discard run",
+        startSession: "▶ Start session",
+        currentSchedule: "Current schedule",
+        liveStatus: "Live status",
+        recorded: "Recorded",
+        due: "Due (open)",
+        lastStatus: "Last status",
+        timeline: "Timeline",
+        timelineDuration: "{time} hr · Planned",
+        showEntry: "Show {name}",
+        chapterShort: "Chapter",
+        questionsShort: "Q&A",
+        now: "Now",
+        agenda: "Milestones & time blocks",
+        agendaLive: "Confirmation is optional · Captures the actual start time",
+        agendaPreview: "Preview of the planned schedule",
+        noMilestones: "No milestones added.",
+        confirmDiscard: "Discard the current run without saving a report?",
+        discarded: "Run discarded.",
+        started: "Session started.",
+        entryRecorded: "Entry recorded.",
+        confirmFinish: "End the session and save a report?",
+        reportSaved: "Report saved.",
+        overtime: "Overtime",
+        timeBlockActive: "Active time block",
+        scheduledUntil: "Scheduled until {time} (from start)",
+        scheduledAt: "Scheduled at {time} (from start)",
+        timeLeft: "{time} left",
+        timeUntil: "In {time}",
+        sessionEnd: "End of session",
+        expiredSince: "Time is up · {time}",
+        noActual: "No actual time yet",
+        rangeRunning: "Running (planned)",
+        notConfirmed: "Unconfirmed",
+        standardView: "Standard view",
+        compactView: "Compact",
+        fullscreen: "Fullscreen",
+        exitFullscreen: "Exit fullscreen",
+        fullscreenUnavailable: "Fullscreen is unavailable. Use your browser’s fullscreen option.",
+        actualShort: "Actual {time}",
+        noCompletedSessions: "No completed sessions yet.",
+        reportEmpty: "End a session in live view to see its report.",
+        endAt: "Ended at {time}",
+        exportCsv: "Export CSV",
+        print: "Print / PDF",
+        plannedDuration: "Planned duration",
+        actualDuration: "Actual duration",
+        difference: "Difference",
+        notRecorded: "Unrecorded",
+        compare: "Planned vs. actual",
+        plannedFromStart: "Planned (from start)",
+        actualFromStart: "Actual (from start)",
+        status: "Status",
+        manual: "Manual",
+        noPlannedEntries: "No scheduled entries.",
+        reportHelp: "Time blocks use the actual start confirmation. Unconfirmed entries do not count as late. Entries within one minute of the planned time are automatically marked on track.",
+        confirmDeleteReport: "Permanently delete this report?",
+        reportDeleted: "Report deleted.",
+        begin: "Start",
+        differenceSeconds: "Difference (seconds)",
+        plannedStart: "Planned start",
+        plannedFinish: "Planned end",
+        actualStart: "Actual start",
+        rating: "Assessment",
+        automatic: "Automatic",
+        reportExported: "Report exported.",
+        noReports: "No reports available.",
+        historyExported: "History exported.",
+        demoSlide12: "Slide 12",
+        demoTechnology: "Technical foundations",
+        demoDiscussion: "Group discussion",
+        demoBreak: "Coffee break",
+        demoPractice: "Practical examples",
+        demoSlide85: "Slide 85",
+        demoQuestions: "Q&A"
+      }
+    };
+
+    const $ = id => document.getElementById(id);
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, char =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    const uid = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    const clone = value => JSON.parse(JSON.stringify(value));
+    const interval = entry => entry.type === 'pause' || entry.type === 'questions';
+    const sec = minutes => Math.round(Number(minutes) * 60);
+    const sorted = config => [...config.entries].sort((a, b) => a.at - b.at);
+
+    function readPreferences() {
+      try {
+        return JSON.parse(localStorage.getItem(PREFERENCES_KEY)) ?? {};
+      } catch {
+        return {};
+      }
+    }
+
+    const preferences = readPreferences();
+    let language = preferences.language === 'en' ? 'en' : 'de';
+    let theme = preferences.theme === 'dark' ? 'dark' : 'light';
+
+    function t(key, values = {}) {
+      const strings = MESSAGES[language];
+      if (!Object.hasOwn(strings, key)) return '—';
+      return strings[key].replace(/\{(\w+)\}/g, (_, field) => String(values[field]));
+    }
+
+    function savePreferences() {
+      try {
+        localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ language, theme }));
+      } catch {
+        $('storageWarning').hidden = false;
+      }
+    }
+
+    function applyTheme() {
+      document.documentElement.dataset.theme = theme;
+      $('themeToggle').setAttribute('aria-pressed', theme === 'dark');
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = language;
+      document.querySelectorAll('[data-i18n]').forEach(node => {
+        node.textContent = t(node.dataset.i18n);
+      });
+      document.querySelectorAll('[data-i18n-label]').forEach(node => {
+        node.setAttribute('aria-label', t(node.dataset.i18nLabel));
+      });
+      document.querySelectorAll('[data-language]').forEach(button => {
+        button.setAttribute('aria-pressed', button.dataset.language === language);
+      });
+      updateFullscreenLabel();
+      updateCompactLabel();
+    }
+
+    function fmt(seconds) {
+      const time = Math.max(0, Math.floor(seconds));
+      return [Math.floor(time / 3600), Math.floor(time % 3600 / 60), time % 60]
+        .map(number => String(number).padStart(2, '0')).join(':');
+    }
+
+    function short(seconds) {
+      const rounded = Math.round(seconds);
+      return rounded % 60 ? fmt(rounded) : fmt(rounded).slice(0, -3);
+    }
+
+    const deltaFmt = seconds => seconds === 0 ? '±00:00:00' : (seconds < 0 ? '−' : '+') + fmt(Math.abs(seconds));
+    const locale = () => language === 'de' ? 'de-DE' : 'en-GB';
+    const dateFmt = time => new Date(time).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
+    const clock = time => new Date(time).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    function durationParts(duration) {
+      const [whole, fraction = '0'] = String(duration).split('.');
+      return {
+        hours: Math.floor(Number(whole) / 60),
+        minutes: Number(`${Number(whole) % 60}.${fraction}`)
+      };
+    }
+
+    function durationLabel(duration) {
+      const { hours, minutes } = durationParts(duration);
+      const unit = (value, unit) => new Intl.NumberFormat(locale(), { style: 'unit', unit, maximumFractionDigits: 12 }).format(value);
+      return [hours ? unit(hours, 'hour') : '', minutes || !hours ? unit(minutes, 'minute') : ''].filter(Boolean).join(' ');
+    }
+
+    function initialData() {
+      const sample = {
+        id: uid(), name: 'SessionPilot Demo', duration: 90,
+        entries: [
+          ['milestone', 'demoSlide12', 5],
+          ['chapter', 'demoTechnology', 15],
+          ['discussion', 'demoDiscussion', 30],
+          ['pause', 'demoBreak', 45, 55],
+          ['chapter', 'demoPractice', 55],
+          ['milestone', 'demoSlide85', 75],
+          ['questions', 'demoQuestions', 80, 90]
+        ].map(([type, key, at, end]) => ({ id: uid(), type, name: t(key), demoLabel: key, at, end: end ?? null }))
+      };
+      return { configs: [sample], selected: sample.id, session: null, reports: [] };
+    }
+
+    function entryName(entry) {
+      return entry.demoLabel && Object.hasOwn(MESSAGES.de, entry.demoLabel) ? t(entry.demoLabel) : entry.name;
+    }
+
+    function readData() {
+      try {
+        const raw = localStorage.getItem(DATA_KEY);
+        const stored = raw ? JSON.parse(raw) : initialData();
+        if (!Array.isArray(stored.configs) || !Array.isArray(stored.reports)) throw new Error();
+        if (!raw) localStorage.setItem(DATA_KEY, JSON.stringify(stored));
+        return stored;
+      } catch {
+        $('storageWarning').hidden = false;
+        return initialData();
+      }
+    }
+
+    const data = readData();
+    let view = 'config';
+    let draft = null;
+    let dirty = false;
+    let reportId = data.reports[0]?.id ?? null;
+    let compact = false;
+    let toastTimer;
+    let toastMessage;
+
+    function save() {
+      try {
+        localStorage.setItem(DATA_KEY, JSON.stringify(data));
+      } catch {
+        $('storageWarning').hidden = false;
+      }
+    }
+
+    function toast(key, values) {
+      toastMessage = { key, values };
+      $('toast').textContent = t(key, values);
+      $('toast').hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
+    }
+
+    const current = () => data.configs.find(config => config.id === data.selected) || data.configs[0] || null;
+    const elapsed = session => Math.max(0, Math.floor(((session.endedAt ?? Date.now()) - session.startedAt) / 1000));
+    const classification = difference => difference < -60 ? 'ahead' : difference > 60 ? 'behind' : 'on';
+    const makeDraft = config => config ? clone(config) : { id: uid(), name: '', duration: 90, entries: [] };
+    const confirmChange = () => !dirty || confirm(t('discardChanges'));
+    const renderers = { config: renderConfig, live: renderLive, report: renderReport };
+
+    function switchView(next) {
+      if (view === 'config' && next !== 'config') {
+        if (!confirmChange()) return false;
+        dirty = false;
+        draft = null;
+      }
+      if (next !== 'live' && compact) setCompact(false);
+      view = next;
+      Object.keys(renderers).forEach(name => { $('view-' + name).hidden = name !== next; });
+      document.querySelectorAll('.nav button').forEach(button => {
+        if (button.dataset.view === next) {
+          button.classList.add('active');
+          button.setAttribute('aria-current', 'page');
+        } else {
+          button.classList.remove('active');
+          button.removeAttribute('aria-current');
+        }
+      });
+      renderers[view]();
+      $('runningNotice').hidden = !data.session;
+      return true;
+    }
+
+    function renderConfig() {
+      if (!draft) draft = makeDraft(current());
+      const config = draft;
+      const isSaved = data.configs.some(item => item.id === config.id);
+      const duration = config.durationInput ?? durationParts(config.duration);
+      $('configCount').textContent = data.configs.length;
+      $('configList').innerHTML = data.configs.length ? data.configs.map(item => {
+        const count = item.entries.length;
+        const summary = t(count === 1 ? 'configSummaryOne' : 'configSummary', { duration: durationLabel(item.duration), count });
+        return `<button class="config-item ${config.id === item.id ? 'selected' : ''}" data-config="${esc(item.id)}" aria-pressed="${config.id === item.id}">
+          <strong>${esc(item.name)}</strong><small>${esc(summary)}</small>
+        </button>`;
+      }).join('') : `<div class="empty">${t('noSessions')}</div>`;
+
+      $('configList').querySelectorAll('[data-config]').forEach(button => {
+        button.onclick = () => {
+          if (!confirmChange()) return;
+          data.selected = button.dataset.config;
+          save();
+          draft = makeDraft(current());
+          dirty = false;
+          renderConfig();
+        };
+      });
+
+      $('editorCard').innerHTML = `
+        <div class="section-head">
+          <h2>${t(isSaved ? 'editSession' : 'newSession')}</h2>
+          ${isSaved ? `<div class="actions">
+            <button id="duplicateBtn">${t('duplicate')}</button>
+            <button id="singleExportBtn">${t('export')}</button>
+            <button id="deleteBtn" class="danger">${t('delete')}</button>
+          </div>` : ''}
+        </div>
+        <div class="fields">
+          <label>${t('name')}<input id="configName" placeholder="${t('nameExample')}" maxlength="160" value="${esc(config.name)}"></label>
+          <fieldset class="duration-fields">
+            <legend>${t('duration')}</legend>
+            <div class="duration-inputs">
+              <label>${t('hours')}<input id="durationHours" type="number" inputmode="numeric" min="0" step="1" value="${esc(duration.hours)}"></label>
+              <label>${t('minutes')}<input id="durationMinutes" type="number" inputmode="decimal" min="0" step="any" value="${esc(duration.minutes)}"></label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="section-head"><h3>${t('schedule')}</h3><button id="addEntry">${t('addEntry')}</button></div>
+        <p class="muted" style="font-size:13px">${t('scheduleHelp')}</p>
+        <div class="entry-header" aria-hidden="true">
+          <span>${t('type')}</span><span>${t('name')}</span><span>${t('startMinutes')}</span><span>${t('endMinutes')}</span>
+        </div>
+        <div id="entryList"></div>
+        <div id="configError" class="error" role="alert" hidden></div>
+        <div class="toolbar">
+          <div id="saveHint" class="muted">${t(dirty ? 'unsavedChanges' : isSaved ? 'saved' : 'notSaved')}</div>
+          <div class="actions">
+            <button id="saveConfig" class="primary">${t('save')}</button><button id="toLive">${t('goLive')}</button>
+          </div>
+        </div>`;
+
+      $('configName').oninput = event => { config.name = event.target.value; changed(); };
+      for (const [field, id] of [['hours', 'durationHours'], ['minutes', 'durationMinutes']]) {
+        $(id).oninput = event => {
+          config.durationInput ??= duration;
+          config.durationInput[field] = event.target.validity.badInput ? null : event.target.value;
+          changed();
+        };
+      }
+      $('addEntry').onclick = () => {
+        config.entries.push({ id: uid(), type: 'milestone', name: '', at: '', end: null });
+        changed();
+        renderEntries();
+        $('entryList').lastElementChild?.querySelector('input')?.focus();
+      };
+      $('saveConfig').onclick = () => storeConfig(false);
+      $('toLive').onclick = () => { if (storeConfig(true)) switchView('live'); };
+      if (isSaved) {
+        $('duplicateBtn').onclick = () => {
+          const clean = validated();
+          if (!clean) return;
+          clean.id = uid();
+          clean.name += t('copy');
+          clean.entries.forEach(entry => { entry.id = uid(); });
+          draft = clean;
+          dirty = true;
+          renderConfig();
+        };
+        $('singleExportBtn').onclick = () => {
+          const clean = validated();
+          if (clean) exportConfigs([clean]);
+        };
+        $('deleteBtn').onclick = () => {
+          if (!confirm(t('confirmDelete', { name: config.name }))) return;
+          data.configs = data.configs.filter(item => item.id !== config.id);
+          data.selected = data.configs[0]?.id ?? null;
+          draft = makeDraft(current());
+          dirty = false;
+          save();
+          renderConfig();
+          toast('sessionDeleted');
+        };
+      }
+      renderEntries();
+    }
+
+    function changed() {
+      dirty = true;
+      $('saveHint').textContent = t('unsavedChanges');
+      $('configError').hidden = true;
+    }
+
+    function renderEntries() {
+      const list = $('entryList');
+      list.innerHTML = draft.entries.length ? draft.entries.map((entry, i) => {
+        const index = i + 1;
+        return `<div class="entry-edit" data-index="${i}">
+          <select data-field="type" aria-label="${t('entryType', { index })}">
+            ${TYPES.map(type => `<option value="${type}" ${type === entry.type ? 'selected' : ''}>${t(type)}</option>`).join('')}
+          </select>
+          <input data-field="name" aria-label="${t('entryName', { index })}" placeholder="${t('entryExample')}" maxlength="160" value="${esc(entryName(entry))}">
+          <input data-field="at" type="number" min="0" step="any" aria-label="${t('entryStart', { index })}" placeholder="${t('start')}" value="${esc(entry.at)}">
+          ${interval(entry) ? `<input data-field="end" type="number" min="0" step="any" aria-label="${t('entryEnd', { index })}" placeholder="${t('end')}" value="${esc(entry.end)}">`
+            : '<div class="muted" style="text-align:center" aria-hidden="true">—</div>'}
+          <button class="danger" data-remove title="${t('removeEntry')}" aria-label="${t('removeEntry')}">×</button>
+        </div>`;
+      }).join('') : `<div class="empty">${t('noEntries')}</div>`;
+
+      list.querySelectorAll('.entry-edit').forEach(row => {
+        const index = Number(row.dataset.index);
+        row.querySelectorAll('[data-field]').forEach(input => {
+          input.oninput = () => {
+            const field = input.dataset.field;
+            const entry = draft.entries[index];
+            entry[field] = input.value;
+            if (field === 'name') delete entry.demoLabel;
+            changed();
+            if (field === 'type') {
+              entry.end = interval(entry) ? '' : null;
+              renderEntries();
+              list.children[index].querySelector('select').focus();
+            }
+          };
+        });
+        row.querySelector('[data-remove]').onclick = () => {
+          draft.entries.splice(index, 1);
+          changed();
+          renderEntries();
+        };
+      });
+    }
+
+    function cleanConfig(config, regenerate = false) {
+      if (!config || typeof config.name !== 'string' || !config.name.trim() || config.name.length > 160) {
+        throw new Error(t('invalidName'));
+      }
+      const duration = Number(config.duration);
+      if (!Number.isFinite(duration) || duration < 1 || duration > 10080) throw new Error(t('invalidDuration'));
+      if (!Array.isArray(config.entries) || config.entries.length > 2000) throw new Error(t('invalidEntries'));
+
+      const seen = new Set();
+      const entries = config.entries.map((entry, i) => {
+        const index = i + 1;
+        if (!entry || !TYPES.includes(entry.type) || typeof entry.name !== 'string' || !entry.name.trim() || entry.name.length > 160) {
+          throw new Error(t('invalidEntry', { index }));
+        }
+        if (entry.at === '' || entry.at == null) throw new Error(t('missingStart', { index }));
+        const at = Number(entry.at);
+        if (!Number.isFinite(at) || at < 0 || at > duration) throw new Error(t('invalidStart', { index }));
+        let end = null;
+        if (interval(entry)) {
+          if (entry.end === '' || entry.end == null) throw new Error(t('missingEnd', { index }));
+          end = Number(entry.end);
+          if (!Number.isFinite(end) || end <= at || end > duration || sec(end) <= sec(at)) {
+            throw new Error(t('invalidEnd', { index }));
+          }
+        }
+        let id = regenerate ? uid() : String(entry.id || uid());
+        if (seen.has(id)) id = uid();
+        seen.add(id);
+        const result = { id, type: entry.type, name: entry.name.trim(), at, end };
+        if (!regenerate && entry.demoLabel) result.demoLabel = entry.demoLabel;
+        return result;
+      });
+      return { id: regenerate ? uid() : String(config.id || uid()), name: config.name.trim(), duration, entries: entries.sort((a, b) => a.at - b.at) };
+    }
+
+    function validated() {
+      try {
+        const { durationInput, ...config } = draft;
+        if (durationInput) {
+          const hours = Number(durationInput.hours ?? NaN);
+          const minutes = Number(durationInput.minutes ?? NaN);
+          if (!Number.isInteger(hours) || hours < 0 || !Number.isFinite(minutes) || minutes < 0) {
+            throw new Error(t('invalidDurationFields'));
+          }
+          config.duration = hours * 60 + minutes;
+        }
+        return cleanConfig(config);
+      } catch (error) {
+        $('configError').textContent = error.message;
+        $('configError').hidden = false;
+        return null;
+      }
+    }
+
+    function storeConfig(silent) {
+      const clean = validated();
+      if (!clean) return false;
+      const index = data.configs.findIndex(config => config.id === clean.id);
+      if (index < 0) data.configs.push(clean);
+      else data.configs[index] = clean;
+      data.selected = clean.id;
+      draft = clone(clean);
+      dirty = false;
+      save();
+      renderConfig();
+      if (!silent) toast('sessionSaved');
+      return true;
+    }
+
+    function download(name, content, type) {
+      const url = URL.createObjectURL(new Blob([content], { type }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    const safeName = name => name.replace(/[^\p{L}\p{N}_.-]+/gu, '-').slice(0, 80) || 'SessionPilot';
+
+    function configForExport(config) {
+      return {
+        ...config,
+        entries: config.entries.map(entry => ({
+          id: entry.id, type: entry.type, name: entryName(entry), at: entry.at, end: entry.end
+        }))
+      };
+    }
+
+    function exportConfigs(configs) {
+      const fileName = configs.length === 1 ? safeName(configs[0].name) + '.json' : 'SessionPilot-configurations.json';
+      const exported = configs.map(configForExport);
+      download(fileName, JSON.stringify({ format: CONFIG_FORMAT, version: 1, configs: exported }, null, 2), 'application/json');
+      toast('configExported');
+    }
+
+    $('importBtn').onclick = () => $('importFile').click();
+    $('importFile').onchange = async event => {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file || !confirmChange()) return;
+      try {
+        if (file.size > 20 * 1024 * 1024) throw new Error(t('fileTooLarge'));
+        let content;
+        try {
+          content = JSON.parse(await file.text());
+        } catch {
+          throw new Error(t('invalidImport'));
+        }
+        if (content?.format !== CONFIG_FORMAT || content.version !== 1 || !Array.isArray(content.configs)
+            || !content.configs.length || content.configs.length > 200) {
+          throw new Error(t('invalidImport'));
+        }
+        const imported = content.configs.map(config => cleanConfig(config, true));
+        data.configs.push(...imported);
+        data.selected = imported[0].id;
+        save();
+        draft = makeDraft(current());
+        dirty = false;
+        renderConfig();
+        toast(imported.length === 1 ? 'importedOne' : 'imported', { count: imported.length });
+      } catch (error) {
+        alert(t('importFailed', { reason: error.message }));
+      }
+    };
+
+    $('exportBtn').onclick = () => {
+      if (!data.configs.length) return toast('noSessions');
+      if (dirty && !confirm(t('exportSaved'))) return;
+      exportConfigs(data.configs);
+    };
+
+    $('newBtn').onclick = () => {
+      if (!confirmChange()) return;
+      draft = makeDraft(null);
+      dirty = false;
+      renderConfig();
+      $('configName').focus();
+    };
+
+    function agendaRow(entry, index, session) {
+      const mark = session?.marks[entry.id];
+      const name = entryName(entry);
+      const time = short(sec(entry.at)) + (interval(entry) ? '–' + short(sec(entry.end)) : '');
+      const actual = mark ? t('actualValue', { time: fmt(mark.actual) }) + ' · ' + deltaFmt(mark.actual - sec(entry.at)) : '';
+      return `<div class="agenda-row" id="agenda-${index}" tabindex="-1">
+        <div class="plan-time">${time}</div>
+        <div><div class="entry-name">${esc(name)}</div><div class="entry-type">${t(entry.type)}</div></div>
+        <div class="status-col">
+          <span class="state ${esc(mark?.status)}" id="rowStatus-${index}">${t(mark?.status ?? 'planned')}</span>
+          ${mark ? `<div class="entry-type">${actual}</div>` : ''}
+        </div>
+        <div class="row-actions">
+          ${session ? mark
+            ? `<button data-clear title="${t('undoMark')}" aria-label="${t('undoMark')}">↶</button>`
+            : `<button class="mark" data-mark>${t('markReached')}</button>
+               <select data-manual aria-label="${esc(t('statusFor', { name }))}">
+                 <option value="">${t('statusSelect')}</option>
+                 ${STATES.map(state => `<option value="${state}">${t(state)}</option>`).join('')}
+               </select>`
+            : ''}
+        </div>
+      </div>`;
+    }
+
+    function timeline(events, duration, session) {
+      const legend = [
+        ['', 'milestone'], ['chapter', 'chapterShort'], ['discussion', 'discussion'],
+        ['pause', 'pause'], ['questions', 'questionsShort'], ['now', 'now']
+      ];
+      return `<div class="card timeline-card">
+        <div class="section-head">
+          <h3>${t('timeline')}</h3><span class="muted">${t('timelineDuration', { time: short(duration) })}</span>
+        </div>
+        <div class="timeline-area">
+          <div class="timeline-track">
+            ${events.filter(interval).map(entry => `<div class="tl-range ${entry.type}"
+              style="left:${sec(entry.at) / duration * 100}%;width:${(sec(entry.end) - sec(entry.at)) / duration * 100}%"
+              title="${esc(entryName(entry))}: ${short(sec(entry.at))}–${short(sec(entry.end))}"></div>`).join('')}
+            ${events.map((entry, index) => {
+              const name = entryName(entry);
+              return `<button class="tl-mark ${esc(entry.type)} ${session?.marks[entry.id] ? 'done' : ''}"
+                style="left:${sec(entry.at) / duration * 100}%" data-jump="${index}"
+                title="${esc(name)} · ${short(sec(entry.at))}" aria-label="${esc(t('showEntry', { name }))}"></button>`;
+            }).join('')}
+            <div id="tlNow" class="tl-now" style="left:0%"></div>
+          </div>
+          <div class="ticks" aria-hidden="true">
+            ${[0, .25, .5, .75, 1].map(fraction => `<span class="tick" style="left:${fraction * 100}%">${short(duration * fraction)}</span>`).join('')}
+          </div>
+          <div class="legend">${legend.map(([style, key]) => `<span><i class="swatch ${style}"></i>${t(key)}</span>`).join('')}</div>
+        </div>
+      </div>`;
+    }
+
+    function renderLive() {
+      const session = data.session;
+      const config = session?.config || current();
+      const content = $('liveContent');
+      $('liveSelector').innerHTML = data.configs.map(item =>
+        `<option value="${esc(item.id)}" ${item.id === config?.id ? 'selected' : ''}>${esc(item.name)}</option>`).join('');
+      $('liveSelectRow').hidden = !!session || !data.configs.length;
+      $('runningNotice').hidden = !session;
+      if (!config) {
+        content.innerHTML = `<div class="card empty"><p>${t('createFirst')}</p><br>
+          <button class="primary" id="createFirst">${t('backToSessions')}</button></div>`;
+        $('createFirst').onclick = () => switchView('config');
+        return;
+      }
+
+      const duration = sec(config.duration);
+      const events = sorted(config);
+      content.innerHTML = `
+        <div id="hero" class="live-hero">
+          <div class="hero-top"><h2>${esc(config.name)}</h2><span id="liveState" class="pill"></span></div>
+          <div class="time-grid">
+            <div><div class="time-label">${t('elapsed')}</div><div class="time-number" id="elapsed"></div></div>
+            <div><div class="time-label" id="remainingLabel"></div><div class="time-number" id="remaining"></div></div>
+            <div><div class="time-label">${t('plannedEnd')}</div><div class="time-number secondary" id="endClock">${session ? clock(session.startedAt + duration * 1000) : '—'}</div></div>
+          </div>
+          <div class="hero-progress" role="progressbar" aria-label="${t('timerProgress')}" aria-valuemin="0" aria-valuemax="100" id="progress"><div id="progressFill"></div></div>
+          <div class="hero-bottom">
+            <span>${t('plannedLabel')} <strong>${fmt(duration)}</strong> · <span id="percent"></span></span>
+            <div class="actions">
+              ${session ? `<button id="finishBtn" class="primary">${t('finish')}</button>
+                <button id="discardBtn" class="no-compact">${t('discard')}</button>`
+                : `<button id="startBtn" class="primary">${t('startSession')}</button>`}
+            </div>
+          </div>
+        </div>
+        <div class="live-grid">
+          <div class="card">
+            <div class="section-head" style="margin-bottom:3px"><h3>${t('currentSchedule')}</h3><span id="nextType" class="pill"></span></div>
+            <div id="nextTitle" class="next-title"></div><div id="nextMeta" class="muted"></div><div id="nextCount" class="next-count"></div>
+          </div>
+          <div class="card status-card">
+            <div class="section-head"><h3>${t('liveStatus')}</h3><span id="lastDelta" class="state"></span></div>
+            <div class="mini-metrics">
+              <div><strong id="metricMarked"></strong><small>${t('recorded')}</small></div>
+              <div><strong id="metricOpen"></strong><small>${t('due')}</small></div>
+              <div><strong id="metricLast"></strong><small>${t('lastStatus')}</small></div>
+            </div>
+          </div>
+        </div>
+        ${timeline(events, duration, session)}
+        <div class="card agenda">
+          <div class="section-head"><h3>${t('agenda')}</h3><small>${t(session ? 'agendaLive' : 'agendaPreview')}</small></div>
+          <div id="agendaList">${events.length ? events.map((entry, index) => agendaRow(entry, index, session)).join('')
+            : `<div class="empty">${t('noMilestones')}</div>`}</div>
+        </div>`;
+
+      content.querySelectorAll('[data-jump]').forEach(button => {
+        button.onclick = () => {
+          const row = $('agenda-' + button.dataset.jump);
+          row?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
+          row?.focus({ preventScroll: true });
+        };
+      });
+      if (session) {
+        $('finishBtn').onclick = finish;
+        $('discardBtn').onclick = () => {
+          if (!confirm(t('confirmDiscard'))) return;
+          data.session = null;
+          save();
+          renderLive();
+          toast('discarded');
+        };
+        events.forEach((entry, index) => {
+          const row = $('agenda-' + index);
+          row.querySelector('[data-mark]')?.addEventListener('click', () => mark(entry.id));
+          row.querySelector('[data-manual]')?.addEventListener('change', event => {
+            if (event.target.value) mark(entry.id, event.target.value);
+          });
+          row.querySelector('[data-clear]')?.addEventListener('click', () => {
+            delete data.session.marks[entry.id];
+            save();
+            renderLive();
+          });
+        });
+      } else {
+        $('startBtn').onclick = () => {
+          if (data.session) return;
+          data.session = { id: uid(), config: clone(config), startedAt: Date.now(), endedAt: null, marks: {} };
+          save();
+          renderLive();
+          toast('started');
+        };
+      }
+      tick();
+    }
+
+    function mark(id, manual) {
+      const session = data.session;
+      const entry = session?.config.entries.find(item => item.id === id);
+      if (!entry) return;
+      const actual = elapsed(session);
+      session.marks[id] = { actual, status: manual || classification(actual - sec(entry.at)), manual: !!manual, markedAt: Date.now() };
+      save();
+      renderLive();
+      toast('entryRecorded');
+    }
+
+    function finish() {
+      if (!data.session || !confirm(t('confirmFinish'))) return;
+      const session = data.session;
+      session.endedAt = Date.now();
+      data.reports.unshift(session);
+      reportId = session.id;
+      data.session = null;
+      save();
+      switchView('report');
+      toast('reportSaved');
+    }
+
+    function tick() {
+      if (view !== 'live' || !$('hero')) return;
+      const session = data.session;
+      const config = session?.config || current();
+      if (!config) return;
+      const duration = sec(config.duration);
+      const time = session ? elapsed(session) : 0;
+      const percent = Math.min(100, time / duration * 100);
+      const overtime = !!session && time >= duration;
+      $('hero').classList.toggle('overdue', overtime);
+      $('elapsed').textContent = fmt(time);
+      $('remaining').textContent = fmt(Math.abs(duration - time));
+      $('remainingLabel').textContent = t(overtime ? 'overtime' : 'remaining');
+      const liveState = $('liveState');
+      liveState.className = 'state' + (!session ? '' : overtime ? ' expired' : ' running');
+      liveState.textContent = t(!session ? 'liveReady' : overtime ? 'liveExpired' : 'liveRunning');
+      $('progressFill').style.width = percent + '%';
+      $('progress').setAttribute('aria-valuenow', Math.floor(percent));
+      $('percent').textContent = Math.floor(time / duration * 100) + ' %';
+      $('tlNow').style.left = percent + '%';
+      $('tlNow').classList.toggle('overtime', overtime);
+
+      const events = sorted(config);
+      const running = session ? events.filter(entry => interval(entry) && sec(entry.at) <= time && time < sec(entry.end)) : [];
+      const active = running[0];
+      const next = active || events.find(entry => sec(entry.at) >= time && !session?.marks[entry.id]);
+      if (next) {
+        const target = sec(active ? next.end : next.at);
+        $('nextTitle').textContent = active ? running.map(entryName).join(' · ') : entryName(next);
+        $('nextType').textContent = t(active ? 'timeBlockActive' : next.type);
+        $('nextMeta').textContent = t(active ? 'scheduledUntil' : 'scheduledAt', { time: short(target) });
+        $('nextCount').textContent = t(active ? 'timeLeft' : 'timeUntil', { time: fmt(target - time) });
+      } else {
+        $('nextTitle').textContent = t('sessionEnd');
+        $('nextType').textContent = t('end');
+        $('nextMeta').textContent = t('scheduledAt', { time: short(duration) });
+        $('nextCount').textContent = t(overtime ? 'expiredSince' : 'timeUntil', { time: fmt(Math.abs(duration - time)) });
+      }
+      $('nextCount').classList.toggle('late', !next && overtime);
+
+      const marks = session ? Object.entries(session.marks) : [];
+      const last = marks.sort((a, b) => b[1].markedAt - a[1].markedAt)[0];
+      const lastEntry = last && events.find(entry => entry.id === last[0]);
+      $('metricMarked').textContent = marks.length + '/' + events.length;
+      $('metricOpen').textContent = session ? events.filter(entry => sec(entry.at) <= time && !session.marks[entry.id]).length : '0';
+      $('metricLast').textContent = last ? t(last[1].status) : '—';
+      $('lastDelta').className = lastEntry ? 'state ' + last[1].status : 'state';
+      $('lastDelta').textContent = lastEntry ? deltaFmt(last[1].actual - sec(lastEntry.at)) : t('noActual');
+      events.forEach((entry, i) => {
+        const row = $('agenda-' + i);
+        const pill = $('rowStatus-' + i);
+        if (!row || !pill) return;
+        const recorded = session?.marks[entry.id];
+        const liveRange = !!session && interval(entry) && time >= sec(entry.at) && time < sec(entry.end);
+        const past = !!session && time > sec(entry.at) && !recorded;
+        row.classList.toggle('current', liveRange || (!active && !!session && next?.id === entry.id));
+        row.classList.toggle('missed', past && !liveRange);
+        if (!recorded) {
+          pill.className = 'state' + (liveRange ? ' running' : past ? ' overdue' : '');
+          pill.textContent = t(liveRange ? 'rangeRunning' : past ? 'notConfirmed' : 'planned');
+        }
+      });
+    }
+
+    $('liveSelector').onchange = event => {
+      if (data.session) return;
+      data.selected = event.target.value;
+      save();
+      renderLive();
+    };
+
+    function updateCompactLabel() {
+      $('compactBtn').textContent = t(compact ? 'standardView' : 'compactView');
+      $('compactBtn').setAttribute('aria-pressed', compact);
+    }
+
+    function setCompact(enabled) {
+      compact = enabled;
+      document.body.classList.toggle('compact', compact);
+      updateCompactLabel();
+    }
+
+    function updateFullscreenLabel() {
+      $('fullBtn').textContent = t(document.fullscreenElement ? 'exitFullscreen' : 'fullscreen');
+    }
+
+    $('compactBtn').onclick = () => setCompact(!compact);
+    $('fullBtn').onclick = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch {
+        toast('fullscreenUnavailable');
+      }
+    };
+    document.addEventListener('fullscreenchange', updateFullscreenLabel);
+
+    function renderReport() {
+      const list = $('reportList');
+      if (!data.reports.some(report => report.id === reportId)) reportId = data.reports[0]?.id ?? null;
+      list.innerHTML = data.reports.length ? data.reports.map(report => `
+        <button class="config-item ${report.id === reportId ? 'selected' : ''}" data-report="${esc(report.id)}" aria-pressed="${report.id === reportId}">
+          ${esc(report.config.name)}<small>${dateFmt(report.startedAt)} · ${t('actualShort', { time: fmt(elapsed(report)) })}</small>
+        </button>`).join('') : `<div class="empty">${t('noCompletedSessions')}</div>`;
+      list.querySelectorAll('[data-report]').forEach(button => {
+        button.onclick = () => { reportId = button.dataset.report; renderReport(); };
+      });
+
+      const report = data.reports.find(item => item.id === reportId);
+      if (!report) {
+        $('reportDetail').innerHTML = `<div class="empty">${t('reportEmpty')}</div>`;
+        return;
+      }
+
+      const planned = sec(report.config.duration);
+      const actual = elapsed(report);
+      const entries = sorted(report.config);
+      const marks = Object.values(report.marks);
+      $('reportDetail').innerHTML = `
+        <div class="section-head">
+          <div>
+            <h2>${esc(report.config.name)}</h2>
+            <p class="muted">${dateFmt(report.startedAt)} · ${t('endAt', { time: clock(report.endedAt) })}</p>
+          </div>
+          <div class="actions no-print">
+            <button id="csvBtn">${t('exportCsv')}</button><button id="printBtn">${t('print')}</button><button id="removeReport" class="danger">${t('delete')}</button>
+          </div>
+        </div>
+        <div class="mini-metrics">
+          <div><strong>${fmt(planned)}</strong><small>${t('plannedDuration')}</small></div>
+          <div><strong>${fmt(actual)}</strong><small>${t('actualDuration')}</small></div>
+          <div><strong>${deltaFmt(actual - planned)}</strong><small>${t('difference')}</small></div>
+        </div>
+        <div class="mini-metrics" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+          ${STATES.map(state => `<div><strong>${marks.filter(mark => mark.status === state).length}</strong><small>${t(state)}</small></div>`).join('')}
+          <div><strong>${entries.length - marks.length}</strong><small>${t('notRecorded')}</small></div>
+        </div>
+        <h3 style="margin-bottom:10px">${t('compare')}</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              ${['entry', 'plannedFromStart', 'actualFromStart', 'difference', 'status'].map(key => `<th scope="col">${t(key)}</th>`).join('')}
+            </tr></thead>
+            <tbody>${entries.map(entry => {
+              const mark = report.marks[entry.id];
+              const end = interval(entry) ? '–' + short(sec(entry.end)) : '';
+              return `<tr>
+                <td><strong>${esc(entryName(entry))}</strong><br><small>${t(entry.type)}</small></td>
+                <td class="num">${short(sec(entry.at))}${end}</td>
+                <td class="num">${mark ? fmt(mark.actual) : '—'}</td>
+                <td class="num">${mark ? deltaFmt(mark.actual - sec(entry.at)) : '—'}</td>
+                <td><span class="state ${esc(mark?.status)}">${t(mark?.status ?? 'notRecorded')}</span>
+                  ${mark?.manual ? `<br><small>${t('manual')}</small>` : ''}</td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>
+          ${entries.length ? '' : `<p class="empty">${t('noPlannedEntries')}</p>`}
+        </div>
+        <p class="muted" style="margin-top:12px;font-size:12px">${t('reportHelp')}</p>`;
+
+      $('csvBtn').onclick = () => csv(report);
+      $('printBtn').onclick = () => window.print();
+      $('removeReport').onclick = () => {
+        if (!confirm(t('confirmDeleteReport'))) return;
+        data.reports = data.reports.filter(item => item.id !== report.id);
+        save();
+        renderReport();
+        toast('reportDeleted');
+      };
+    }
+
+    function csv(report) {
+      function quote(value) {
+        let text = String(value ?? '');
+        if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = "'" + text;
+        return '"' + text.replace(/"/g, '""') + '"';
+      }
+
+      const rows = [
+        [t('session'), report.config.name],
+        [t('begin'), dateFmt(report.startedAt)],
+        [t('end'), dateFmt(report.endedAt)],
+        [t('plannedDuration'), fmt(sec(report.config.duration))],
+        [t('actualDuration'), fmt(elapsed(report))],
+        [t('differenceSeconds'), elapsed(report) - sec(report.config.duration)],
+        [],
+        ['type', 'entry', 'plannedStart', 'plannedFinish', 'actualStart', 'differenceSeconds', 'status', 'rating'].map(key => t(key))
+      ];
+      sorted(report.config).forEach(entry => {
+        const mark = report.marks[entry.id];
+        rows.push([
+          t(entry.type), entryName(entry), fmt(sec(entry.at)), interval(entry) ? fmt(sec(entry.end)) : '',
+          mark ? fmt(mark.actual) : '', mark ? mark.actual - sec(entry.at) : '',
+          t(mark?.status ?? 'notRecorded'), mark ? t(mark.manual ? 'manual' : 'automatic') : ''
+        ]);
+      });
+      const content = '\uFEFF' + rows.map(row => row.map(quote).join(';')).join('\r\n');
+      download('SessionPilot-' + safeName(report.config.name) + '.csv', content, 'text/csv;charset=utf-8');
+      toast('reportExported');
+    }
+
+    $('exportHistoryBtn').onclick = () => {
+      if (!data.reports.length) return toast('noReports');
+      const reports = data.reports.map(report => ({ ...report, config: configForExport(report.config) }));
+      download('SessionPilot-history.json', JSON.stringify({ format: HISTORY_FORMAT, version: 1, reports }, null, 2), 'application/json');
+      toast('historyExported');
+    };
+
+    $('themeToggle').onclick = () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      savePreferences();
+    };
+
+    document.querySelectorAll('[data-language]').forEach(button => {
+      button.onclick = () => {
+        if (button.dataset.language === language) return;
+        const showError = view === 'config' && $('configError')?.hidden === false;
+        language = button.dataset.language;
+        applyLanguage();
+        savePreferences();
+        renderers[view]();
+        if (showError) validated();
+        if (!$('toast').hidden && toastMessage) $('toast').textContent = t(toastMessage.key, toastMessage.values);
+      };
+    });
+
+    document.querySelectorAll('.nav button').forEach(button => {
+      button.onclick = () => switchView(button.dataset.view);
+    });
+
+    window.addEventListener('beforeunload', event => {
+      if (dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
+
+    applyTheme();
+    applyLanguage();
+    switchView(data.session ? 'live' : 'config');
+    setInterval(tick, 250);
+  </script>
+</body>
+</html>
