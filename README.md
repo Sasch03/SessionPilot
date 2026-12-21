@@ -39,7 +39,7 @@ Wähle **Schulung beenden**. In der **Auswertung** siehst du die geplante und di
 
 ## Offline nutzen und Daten sichern
 
-- **Ohne Internet nutzen.** Lade [index.html](index.html) aus dem Repository herunter und öffne die Datei per Doppelklick im Browser. Eine Installation ist nicht nötig.
+- **Ohne Internet nutzen.** Lade [SessionPilot.html](SessionPilot.html) aus dem Repository herunter und öffne die Datei per Doppelklick im Browser. Eine Installation ist nicht nötig.
 - **Schulungen mitnehmen.** Klicke in der Übersicht auf **Alle exportieren** und bewahre die heruntergeladene Datei auf. Mit **Importieren** kannst du sie in einem anderen Browser oder auf einem anderen Gerät öffnen. Die Farben werden mitgespeichert.
 - **Auswertungen aufbewahren.** Sichere einzelne Berichte als PDF oder CSV. Unter **Verlauf exportieren (JSON)** kannst du zusätzlich den gesamten Auswertungsverlauf als Datei herunterladen.
 
@@ -51,7 +51,7 @@ SessionPilot speichert deine Daten im Browser, in dem du die App nutzt. Wenn du 
 2. **Run.** Open **Live view** and choose **Start session**. Use **Reached** to record when you actually get to a scheduled entry.
 3. **Review.** Choose **End session** to compare planned and actual timings. Save the report as a PDF or export it to CSV for a spreadsheet.
 
-For offline use, download [index.html](index.html) and open it in your browser. Use **Export all** and **Import** to move your session plans to another browser or device.
+For offline use, download [SessionPilot.html](SessionPilot.html) and open it in your browser. Use **Export all** and **Import** to move your session plans to another browser or device.
 
 ## Lizenz · License
 
