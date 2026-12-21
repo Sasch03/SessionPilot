@@ -80,6 +80,7 @@
 
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
+    html { overflow-anchor: none; }
     body {
       margin: 0;
       background: var(--canvas);
@@ -401,6 +402,15 @@
 </head>
 <body>
   <div id="storageWarning" class="notice" role="status" data-i18n="storageWarning" hidden></div>
+  <div id="recoveryNotice" class="notice no-print" role="alert" hidden>
+    <p id="recoveryText"></p>
+    <div class="actions" style="margin-top:10px">
+      <button id="recoveryDownload" type="button" data-i18n="recoveryDownload"></button>
+      <button id="recoveryLoad" type="button" data-i18n="recoveryLoad"></button>
+      <button id="recoveryDelete" type="button" class="danger" data-i18n="recoveryDelete"></button>
+    </div>
+    <input id="recoveryFile" type="file" accept=".json,application/json" hidden>
+  </div>
   <div class="app">
     <header class="app-header">
       <div class="header-inner">
@@ -507,6 +517,15 @@
     const MESSAGES = {
       de: {
         storageWarning: "Lokale Speicherung ist nicht verfügbar. Exportiere deine Konfigurationen und Auswertungen, bevor du den Browser schließt.",
+        saveFailed: "Speichern fehlgeschlagen. Deine Änderung ist nur bis zum Schließen dieser Seite vorhanden.",
+        recoveryBackedUp: "Gespeicherte Daten waren beschädigt und konnten nicht vollständig gelesen werden. Der ursprüngliche Stand wurde gesichert. Soweit lesbar, wurden Schulungen und Auswertungen übernommen.",
+        recoveryBlocked: "Gespeicherte Daten sind beschädigt, und für eine Sicherungskopie fehlt der Speicherplatz. Zum Schutz des ursprünglichen Stands wird nichts gespeichert, bis du ihn heruntergeladen und verworfen hast.",
+        recoveryDownload: "Ursprünglichen Stand herunterladen",
+        recoveryLoad: "Reparierte Datei laden",
+        recoveryDelete: "Ursprünglichen Stand verwerfen",
+        confirmRecoveryDelete: "Den gesicherten ursprünglichen Stand endgültig löschen? Lade ihn vorher herunter, wenn du ihn noch brauchst.",
+        recoveryInvalid: "Die Datei enthält keine lesbaren SessionPilot-Daten.",
+        recoveryLoaded: "Wiederhergestellt: {configs} Schulungen, {reports} Auswertungen. Übersprungen: {skipped}.",
         navigation: "Hauptnavigation",
         language: "Sprache",
         darkMode: "Dunkelmodus",
@@ -690,6 +709,15 @@
       },
       en: {
         storageWarning: "Local storage is unavailable. Export your configurations and reports before closing the browser.",
+        saveFailed: "Saving failed. Your change will be lost when you close this page.",
+        recoveryBackedUp: "Stored data was damaged and could not be read completely. The original data has been backed up. Any readable sessions and reports were kept.",
+        recoveryBlocked: "Stored data is damaged and there is not enough storage for a backup copy. To protect the original data, nothing will be saved until you have downloaded and discarded it.",
+        recoveryDownload: "Download original data",
+        recoveryLoad: "Load repaired file",
+        recoveryDelete: "Discard original data",
+        confirmRecoveryDelete: "Permanently delete the original data that was backed up? Download it first if you still need it.",
+        recoveryInvalid: "The file contains no readable SessionPilot data.",
+        recoveryLoaded: "Restored: {configs} sessions, {reports} reports. Skipped: {skipped}.",
         navigation: "Main navigation",
         language: "Language",
         darkMode: "Dark mode",
@@ -926,6 +954,7 @@
       });
       updateFullscreenLabel();
       updateCompactLabel();
+      renderRecovery();
     }
 
     function fmt(seconds) {
@@ -978,17 +1007,75 @@
       return entry.demoLabel && Object.hasOwn(MESSAGES.de, entry.demoLabel) ? t(entry.demoLabel) : entry.name;
     }
 
-    function readData() {
+    const BACKUP_PREFIX = DATA_KEY + '.backup.';
+    let blockedRaw = null;
+    let storageReadable = true;
+    let unsaved = false;
+
+    const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+    const usableConfig = config => isObject(config) && typeof config.name === 'string' && Number(config.duration) > 0
+      && Array.isArray(config.entries) && config.entries.every(isObject);
+    const usableSession = session => isObject(session) && usableConfig(session.config)
+      && Number.isFinite(session.startedAt) && isObject(session.marks);
+    const usableReport = report => usableSession(report) && Number.isFinite(report.endedAt);
+
+    function salvage(stored) {
+      const source = isObject(stored) ? stored : {};
+      const allConfigs = Array.isArray(source.configs) ? source.configs : [];
+      const allReports = Array.isArray(source.reports) ? source.reports : [];
+      const configs = allConfigs.filter(usableConfig);
+      const reports = allReports.filter(usableReport);
+      const session = usableSession(source.session) ? source.session : null;
+      const skipped = allConfigs.length - configs.length + allReports.length - reports.length + (source.session && !session ? 1 : 0);
+      const intact = Array.isArray(source.configs) && Array.isArray(source.reports) && !skipped;
+      return { data: { ...source, configs, reports, session }, skipped, intact };
+    }
+
+    function backupKeys() {
       try {
-        const raw = localStorage.getItem(DATA_KEY);
-        const stored = raw ? JSON.parse(raw) : initialData();
-        if (!Array.isArray(stored.configs) || !Array.isArray(stored.reports)) throw new Error();
-        if (!raw) localStorage.setItem(DATA_KEY, JSON.stringify(stored));
-        return stored;
+        return Object.keys(localStorage).filter(key => key.startsWith(BACKUP_PREFIX)).sort();
       } catch {
+        return [];
+      }
+    }
+
+    function backUp(raw) {
+      if (backupKeys().some(key => localStorage.getItem(key) === raw)) return;
+      try {
+        localStorage.setItem(BACKUP_PREFIX + Date.now(), raw);
+      } catch {
+        blockedRaw = raw;
+      }
+    }
+
+    function readData() {
+      let raw;
+      try {
+        raw = localStorage.getItem(DATA_KEY);
+      } catch {
+        storageReadable = false;
         $('storageWarning').hidden = false;
         return initialData();
       }
+      if (!raw) {
+        const initial = initialData();
+        try {
+          localStorage.setItem(DATA_KEY, JSON.stringify(initial));
+        } catch {
+          $('storageWarning').hidden = false;
+        }
+        return initial;
+      }
+      let result;
+      try {
+        result = salvage(JSON.parse(raw));
+      } catch {
+        result = salvage(null);
+      }
+      if (result.intact) return result.data;
+      backUp(raw);
+      const { configs, reports, session } = result.data;
+      return configs.length || reports.length || session ? result.data : initialData();
     }
 
     const data = readData();
@@ -1002,10 +1089,22 @@
 
     function save() {
       try {
+        if (!storageReadable || blockedRaw !== null) throw new Error();
         localStorage.setItem(DATA_KEY, JSON.stringify(data));
+        unsaved = false;
+        $('storageWarning').hidden = true;
+        return true;
       } catch {
-        $('storageWarning').hidden = false;
+        unsaved = true;
+        $('storageWarning').hidden = blockedRaw !== null;
+        toast('saveFailed');
+        return false;
       }
+    }
+
+    function renderRecovery() {
+      $('recoveryNotice').hidden = blockedRaw === null && !backupKeys().length;
+      $('recoveryText').textContent = t(blockedRaw === null ? 'recoveryBackedUp' : 'recoveryBlocked');
     }
 
     function toast(key, values) {
@@ -1169,9 +1268,9 @@
           data.selected = data.configs[0]?.id ?? null;
           draft = makeDraft(current());
           dirty = false;
-          save();
+          const saved = save();
           renderConfig();
-          toast('sessionDeleted');
+          if (saved) toast('sessionDeleted');
         };
       }
       renderEntries();
@@ -1292,9 +1391,9 @@
       data.selected = clean.id;
       draft = clone(clean);
       dirty = false;
-      save();
+      const saved = save();
       renderConfig();
-      if (!silent) toast('sessionSaved');
+      if (saved && !silent) toast('sessionSaved');
       return true;
     }
 
@@ -1347,11 +1446,11 @@
         const imported = content.configs.map(config => cleanConfig(config, true));
         data.configs.push(...imported);
         data.selected = imported[0].id;
-        save();
+        const saved = save();
         draft = makeDraft(current());
         dirty = false;
         renderConfig();
-        toast(imported.length === 1 ? 'importedOne' : 'imported', { count: imported.length });
+        if (saved) toast(imported.length === 1 ? 'importedOne' : 'imported', { count: imported.length });
       } catch (error) {
         alert(t('importFailed', { reason: error.message }));
       }
@@ -1501,9 +1600,9 @@
         $('discardBtn').onclick = () => {
           if (!confirm(t('confirmDiscard'))) return;
           data.session = null;
-          save();
+          const saved = save();
           renderLive();
-          toast('discarded');
+          if (saved) toast('discarded');
         };
         events.forEach((entry, index) => {
           const row = $('agenda-' + index);
@@ -1521,9 +1620,9 @@
         $('startBtn').onclick = () => {
           if (data.session) return;
           data.session = { id: uid(), config: clone(config), startedAt: Date.now(), endedAt: null, marks: {} };
-          save();
+          const saved = save();
           renderLive();
-          toast('started');
+          if (saved) toast('started');
         };
       }
       tick();
@@ -1535,9 +1634,9 @@
       if (!entry) return;
       const actual = elapsed(session);
       session.marks[id] = { actual, status: manual || classification(actual - sec(entry.at)), manual: !!manual, markedAt: Date.now() };
-      save();
+      const saved = save();
       renderLive();
-      toast('entryRecorded');
+      if (saved) toast('entryRecorded');
     }
 
     function finish() {
@@ -1547,9 +1646,9 @@
       data.reports.unshift(session);
       reportId = session.id;
       data.session = null;
-      save();
+      const saved = save();
       switchView('report');
-      toast('reportSaved');
+      if (saved) toast('reportSaved');
     }
 
     function tick() {
@@ -1726,9 +1825,9 @@
       $('removeReport').onclick = () => {
         if (!confirm(t('confirmDeleteReport'))) return;
         data.reports = data.reports.filter(item => item.id !== report.id);
-        save();
+        const saved = save();
         renderReport();
-        toast('reportDeleted');
+        if (saved) toast('reportDeleted');
       };
     }
 
@@ -1769,6 +1868,46 @@
       toast('historyExported');
     };
 
+    $('recoveryDownload').onclick = () => {
+      const key = backupKeys()[0];
+      download('SessionPilot-recovery.json', blockedRaw ?? localStorage.getItem(key), 'application/json');
+    };
+    $('recoveryDelete').onclick = () => {
+      if (!confirm(t('confirmRecoveryDelete'))) return;
+      if (blockedRaw !== null) {
+        blockedRaw = null;
+        save();
+      } else {
+        localStorage.removeItem(backupKeys()[0]);
+      }
+      renderRecovery();
+    };
+    $('recoveryLoad').onclick = () => $('recoveryFile').click();
+    $('recoveryFile').onchange = async event => {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file || !confirmChange()) return;
+      let result;
+      try {
+        result = salvage(JSON.parse(await file.text()));
+      } catch {
+        result = salvage(null);
+      }
+      const missing = (items, existing) => items.filter(item => !existing.some(other => other.id === item.id));
+      if (!result.data.configs.length && !result.data.reports.length) return alert(t('recoveryInvalid'));
+      const configs = missing(result.data.configs, data.configs);
+      const reports = missing(result.data.reports, data.reports);
+      data.configs.push(...configs);
+      data.reports.push(...reports);
+      data.reports.sort((a, b) => b.endedAt - a.endedAt);
+      if (configs.length) data.selected = configs[0].id;
+      const saved = save();
+      draft = null;
+      dirty = false;
+      renderers[view]();
+      if (saved) toast('recoveryLoaded', { configs: configs.length, reports: reports.length, skipped: result.skipped });
+    };
+
     $('themeToggle').onclick = () => {
       theme = theme === 'dark' ? 'light' : 'dark';
       applyTheme();
@@ -1793,7 +1932,7 @@
     });
 
     window.addEventListener('beforeunload', event => {
-      if (dirty) {
+      if (dirty || unsaved) {
         event.preventDefault();
         event.returnValue = '';
       }
