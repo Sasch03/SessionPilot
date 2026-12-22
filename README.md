@@ -4,7 +4,7 @@
 
 Plane den Ablauf deiner Schulung, behalte währenddessen die Zeit im Blick und sieh danach, wie gut dein Zeitplan gepasst hat.
 
-**[SessionPilot im Browser öffnen](https://sasch03.github.io/SessionPilot/)** · [Anleitung](#deine-erste-schulung) · [Offline-Nutzung](#offline-nutzen-und-daten-sichern) · [English](#quick-start)
+**[SessionPilot im Browser öffnen](https://sasch03.github.io/SessionPilot/)** · **[Herunterladen](https://github.com/Sasch03/SessionPilot/releases/latest/download/SessionPilot.html)** · [Anleitung](#deine-erste-schulung) · [Offline-Nutzung](#offline-nutzen-und-daten-sichern) · [English](#quick-start)
 
 ![Laufende Schulung mit Timer, nächstem Punkt und Zeitstrahl](docs/sessionpilot.png)
 
@@ -43,7 +43,7 @@ Wähle **Schulung beenden**. Unter **Auswerten** siehst du die geplante und die 
 
 ## Offline nutzen und Daten sichern
 
-- **Ohne Internet nutzen.** Lade [SessionPilot.html](SessionPilot.html) aus dem Repository herunter und öffne die Datei per Doppelklick im Browser. Eine Installation ist nicht nötig.
+- **Ohne Internet nutzen.** [Lade die neueste Version herunter](https://github.com/Sasch03/SessionPilot/releases/latest/download/SessionPilot.html) und öffne die Datei per Doppelklick im Browser. Eine Installation ist nicht nötig.
 - **Schulungen mitnehmen.** Klicke unter **Planen** auf **Mehr** und **Alle als Datei sichern** und bewahre die heruntergeladene Datei auf. Mit **Aus Datei laden** kannst du sie in einem anderen Browser oder auf einem anderen Gerät öffnen. Die Farben werden mitgespeichert.
 - **Auswertungen aufbewahren.** Sichere einzelne Berichte als PDF oder CSV. Mit **Alle Auswertungen sichern** kannst du zusätzlich den gesamten Auswertungsverlauf als Datei herunterladen.
 
@@ -57,7 +57,7 @@ Du kannst SessionPilot in mehreren Tabs desselben Browsers öffnen. Änderungen 
 2. **Run.** Choose **Continue to run →**, then **Start session**. If you start earlier or later than planned, choose whether to keep the planned times or count from now. Use **Reached** to record when you actually get to the next entry. **It was earlier** corrects a late tap. The screen stays awake while the session is running, if your browser and device support it.
 3. **Review.** Choose **End session** to compare planned and actual timings. Save the report as a PDF or use **More** and **Save for Excel** for a spreadsheet.
 
-For offline use, download [SessionPilot.html](SessionPilot.html) and open it in your browser. Use **More**, **Save all to file** and **Load from file** to move your session plans to another browser or device. Tabs in the same browser stay in sync.
+For offline use, [download the latest version](https://github.com/Sasch03/SessionPilot/releases/latest/download/SessionPilot.html) and open it in your browser. Use **More**, **Save all to file** and **Load from file** to move your session plans to another browser or device. Tabs in the same browser stay in sync.
 
 ## Lizenz · License
 
